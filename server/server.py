@@ -19,6 +19,8 @@ import time
 import datetime
 import logging
 import sys
+import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -34,7 +36,7 @@ META_FIELDS = ("role", "site", "location", "owner", "asset_tag", "status", "purc
 PRESENCE_BUCKET = 300  # reachability is recorded in 5-minute slots
 SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+@/-]{0,127}$")
 SAFE_VERSION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+~:-]{0,63}$")
-VERSION = "0.9.0"
+VERSION = "0.10.0"
 MANAGERS = ("winget", "brew", "apt")
 SESSION_TTL = 30 * 86400
 ENROLL_TTL = 15 * 60
@@ -91,6 +93,7 @@ CREATE TABLE IF NOT EXISTS schedules(id INTEGER PRIMARY KEY, account_id INTEGER 
   days TEXT DEFAULT '[]', rollout INTEGER DEFAULT 1, last_run TEXT);
 CREATE TABLE IF NOT EXISTS server_settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, account_id INTEGER, ts REAL, actor TEXT, action TEXT, detail TEXT);
+CREATE TABLE IF NOT EXISTS cve_products(product TEXT PRIMARY KEY, fetched REAL, data TEXT);
 CREATE TABLE IF NOT EXISTS presence(device_id INTEGER NOT NULL, slot INTEGER NOT NULL, PRIMARY KEY(device_id, slot));
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, account_id INTEGER, ts REAL, level TEXT, kind TEXT, device_id INTEGER, message TEXT);
 CREATE INDEX IF NOT EXISTS events_by_account ON events(account_id, id);
@@ -650,7 +653,11 @@ def device_view(r, assigns, catalog):
             "n_installed": len(inv.get("installed", {})), "n_upgradable": len(inv.get("upgradable", {})),
             "managed": bool(want), "missing": missing, "sysinfo": json.loads(r["sysinfo"] or "{}"),
             "notes": r["notes"] or "", "settings": json.loads(r["settings"] or "{}"), "meta": json.loads(r["meta"] or "{}"),
+            "vulns": device_vulns(DB_LOCAL.db, r, catalog, status) if getattr(DB_LOCAL, "db", None) else {},
             "created": r["created"]}
+
+
+DB_LOCAL = threading.local()  # lets device_view reach the request's connection for the CVE cache
 
 
 def h_devices(ctx, body):
@@ -1019,7 +1026,7 @@ def watch_presence(db):
 
 
 def scheduler_loop():
-    last_prune = 0
+    last_prune = last_cve = 0
     while True:
         try:
             run_due_schedules()
@@ -1030,6 +1037,9 @@ def scheduler_loop():
                 flush_notify()
             finally:
                 db.close()
+            if time.time() - last_cve > 600:
+                last_cve = time.time()
+                threading.Thread(target=refresh_cves, daemon=True).start()
             if time.time() - last_prune > 3600:
                 db = connect()
                 try:
@@ -1049,7 +1059,8 @@ def h_get_settings(ctx, body):
             "retention_days": int(get_setting(ctx.db, "retention_days", 90)), "is_admin": is_admin(ctx.db, ctx.account),
             "server_time": datetime.datetime.now().isoformat(timespec="seconds"), "timezone": time.tzname[0],
             "version": VERSION, "accounts": ctx.db.execute("SELECT COUNT(*) AS n FROM accounts").fetchone()["n"],
-            "metrics": bool(get_setting(ctx.db, "metrics_token_hash"))}
+            "metrics": bool(get_setting(ctx.db, "metrics_token_hash")), "cve_checks": bool(get_setting(ctx.db, "cve_checks", True)),
+            "cve_env_off": bool(os.environ.get("OPENITE_NO_CVE")), "nvd_key": bool(os.environ.get("OPENITE_NVD_API_KEY"))}
 
 
 def h_put_settings(ctx, body):
@@ -1062,12 +1073,14 @@ def h_put_settings(ctx, body):
         if not 5 <= v <= 300:
             raise ApiError(400, "poll_interval must be 5-300 seconds")
         set_setting(ctx.db, "poll_interval", v)
+    if "cve_checks" in body:
+        set_setting(ctx.db, "cve_checks", bool(body["cve_checks"]))
     if "retention_days" in body:
         v = int(body["retention_days"])
         if not 7 <= v <= 3650:
             raise ApiError(400, "retention_days must be 7-3650")
         set_setting(ctx.db, "retention_days", v)
-    audit(ctx.db, ctx.account, ctx.actor, "settings.update", json.dumps({k: body[k] for k in body if k in ("registration", "poll_interval", "retention_days")}))
+    audit(ctx.db, ctx.account, ctx.actor, "settings.update", json.dumps({k: body[k] for k in body if k in ("registration", "poll_interval", "retention_days", "cve_checks")}))
     return {}
 
 
@@ -1104,6 +1117,200 @@ def h_overview(ctx, body):
             "by_os": sorted(({"name": k, "count": n} for k, n in by_os.items()), key=lambda x: -x["count"]),
             "pending": [{"key": k, "name": catalog[k]["name"], "count": n} for k, n in top if k in catalog],
             "attention": attention[:500], "jobs_24h": jobs, "recent_failed": failed, "ram_total_gb": round(ram_mb / 1024)}
+
+
+# ---------------------------------------------------------------- known vulnerabilities (CVE) from NVD
+# Mirrors cmd/openite/vuln.go. The server downloads each product's CVE list once a day (only "vendor:product" leaves the
+# server) and matches it against every installed version locally. OPENITE_NO_CVE=1 or the admin setting turns it off.
+NVD_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
+CVE_TTL = 86400
+_CVE_MEM = {}  # product -> (fetched, cves)
+_CVE_STATE = {"busy": False, "error": "", "last": 0}
+_CVE_SUMMARY = {}
+_VER_SPLIT = re.compile(r"[.\-_+]")
+
+
+def _ver_parts(v):
+    return [int(x) if x.isdigit() else x for x in _VER_SPLIT.split(str(v).lower())]
+
+
+def ver_cmp(a, b):
+    pa, pb = _ver_parts(a), _ver_parts(b)
+    for x, y in zip(pa, pb):
+        if x != y:
+            if type(x) is not type(y):
+                x, y = str(x), str(y)
+            return -1 if x < y else 1
+    return (len(pa) > len(pb)) - (len(pa) < len(pb))
+
+
+def _comparable(a, b):
+    x, y = _VER_SPLIT.split(str(a), 1)[0], _VER_SPLIT.split(str(b), 1)[0]
+    if not (x.isdigit() and y.isdigit()):
+        return True
+    return (int(x) >= 1000) == (int(y) >= 1000)
+
+
+def cve_affects(m, v):
+    if m["v"] not in ("*", "-"):
+        return ver_cmp(m["v"], v) == 0
+    if not (m.get("e") or m.get("ei")):
+        return False  # "any version" with no range: too vague to count
+    for b in (m.get("s"), m.get("si"), m.get("e"), m.get("ei")):
+        if b and not _comparable(b, v):
+            return False  # a date or build stamp, not the same numbering as the release
+    if m.get("s") and ver_cmp(v, m["s"]) < 0 or m.get("si") and ver_cmp(v, m["si"]) <= 0:
+        return False
+    if m.get("e") and ver_cmp(v, m["e"]) > 0 or m.get("ei") and ver_cmp(v, m["ei"]) >= 0:
+        return False
+    return True
+
+
+def severity(score):
+    return "CRITICAL" if score >= 9 else "HIGH" if score >= 7 else "MEDIUM" if score >= 4 else "LOW" if score > 0 else "UNKNOWN"
+
+
+def clean_version(v):
+    v = str(v or "").strip().lstrip("<>= ").strip()
+    return re.split(r"[ ~]", v, 1)[0] if v else ""
+
+
+def cve_summary(cves, version):
+    version = clean_version(version)
+    if not cves and cves != [] or not version or version.lower() == "unknown":
+        return None
+    hits = [e for e in cves if any(cve_affects(m, version) for m in e["m"])]
+    hits.sort(key=lambda e: (not e.get("kev"), -e["score"]))
+    top = [{k: v for k, v in e.items() if k != "m"} for e in hits[:15]]
+    mx = max((e["score"] for e in hits), default=0)
+    return {"count": len(hits), "max": mx, "sev": severity(mx), "kev": sum(1 for e in hits if e.get("kev")), "version": version, "top": top}
+
+
+def _nvd_entry(c, vp):
+    ms = []
+    for cfg in c.get("configurations") or []:
+        for n in cfg.get("nodes") or []:
+            for m in n.get("cpeMatch") or []:
+                p = m.get("criteria", "").split(":")
+                if m.get("vulnerable") and len(p) > 5 and p[3] + ":" + p[4] == vp:
+                    ms.append({k: v for k, v in (("v", p[5]), ("s", m.get("versionStartIncluding")), ("si", m.get("versionStartExcluding")),
+                                                 ("e", m.get("versionEndIncluding")), ("ei", m.get("versionEndExcluding"))) if v})
+    if not ms:
+        return None
+    met = c.get("metrics") or {}
+    cv = (met.get("cvssMetricV31") or met.get("cvssMetricV30") or [{}])[0].get("cvssData") or {}
+    score = cv.get("baseScore") or ((met.get("cvssMetricV2") or [{}])[0].get("cvssData") or {}).get("baseScore") or 0
+    desc = next((d["value"] for d in c.get("descriptions") or [] if d.get("lang") == "en"), "")
+    return {"id": c["id"], "score": score, "sev": cv.get("baseSeverity") or severity(score), "kev": bool(c.get("cisaExploitAdd")),
+            "pub": (c.get("published") or "")[:10], "sum": desc[:297] + "..." if len(desc) > 300 else desc, "m": ms}
+
+
+_NVD_LAST = [0.0]
+
+
+def nvd_fetch(vp):
+    key = os.environ.get("OPENITE_NVD_API_KEY", "")
+    gap = 0.7 if key else 6.5  # NVD asks key-less clients for at most 5 requests per 30 seconds
+    out, start = [], 0
+    while True:
+        time.sleep(max(0, _NVD_LAST[0] + gap - time.time()))
+        q = urllib.parse.urlencode({"virtualMatchString": "cpe:2.3:a:" + vp, "resultsPerPage": 2000, "startIndex": start})
+        req = urllib.request.Request(f"{NVD_URL}?{q}", headers={"User-Agent": "openite-server/" + VERSION, **({"apiKey": key} if key else {})})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                d = json.loads(r.read())
+        finally:
+            _NVD_LAST[0] = time.time()
+        out += [e for e in (_nvd_entry(v["cve"], vp) for v in d.get("vulnerabilities") or []) if e]
+        start += d.get("resultsPerPage") or 0
+        if not d.get("resultsPerPage") or start >= d.get("totalResults", 0):
+            return out
+
+
+def cve_product(db, vp):
+    """Cached CVE list for vendor:product, or None if never fetched."""
+    hit = _CVE_MEM.get(vp)
+    r = db.execute("SELECT fetched, data FROM cve_products WHERE product=?", (vp,)).fetchone()
+    if r and (not hit or hit[0] != r["fetched"]):
+        hit = _CVE_MEM[vp] = (r["fetched"], json.loads(r["data"]))
+    return hit[1] if hit else None
+
+
+def cve_enabled(db):
+    return not os.environ.get("OPENITE_NO_CVE") and bool(get_setting(db, "cve_checks", True))
+
+
+def device_vulns(db, r, catalog, status):
+    if not cve_enabled(db):
+        return {}
+    out = {}
+    for key, st in status.items():
+        app = catalog.get(key) or {}
+        if app.get("cpe") and st["installed"] and st["version"]:
+            cves = cve_product(db, app["cpe"])
+            if cves is not None:
+                mk = (app["cpe"], _CVE_MEM[app["cpe"]][0], st["version"])  # same product data + version = same answer
+                if mk not in _CVE_SUMMARY:
+                    if len(_CVE_SUMMARY) > 50000:
+                        _CVE_SUMMARY.clear()
+                    _CVE_SUMMARY[mk] = cve_summary(cves, st["version"])
+                if _CVE_SUMMARY[mk]:
+                    out[key] = _CVE_SUMMARY[mk]
+    return out
+
+
+def refresh_cves():
+    """Download CVE lists for every product installed somewhere in the fleet, oldest first. Runs on the scheduler thread."""
+    db = connect()
+    try:
+        if not cve_enabled(db) or _CVE_STATE["busy"]:
+            return
+        need = set()
+        for a in db.execute("SELECT id FROM accounts").fetchall():
+            catalog = full_catalog(db, a["id"])
+            for r in db.execute("SELECT inventory, manager FROM devices WHERE account_id=?", (a["id"],)):
+                for key, st in catalog_status(r["inventory"], r["manager"], catalog).items():
+                    if st["installed"] and catalog[key].get("cpe"):
+                        need.add(catalog[key]["cpe"])
+        fetched = {r["product"]: r["fetched"] for r in db.execute("SELECT product, fetched FROM cve_products")}
+        stale = sorted((p for p in need if time.time() - fetched.get(p, 0) > CVE_TTL), key=lambda p: fetched.get(p, 0))
+        if not stale:
+            return
+        _CVE_STATE.update(busy=True, error="")
+        for vp in stale:
+            try:
+                data = nvd_fetch(vp)
+            except Exception as e:  # noqa: BLE001
+                _CVE_STATE["error"] = f"Could not reach the vulnerability database (NVD): {e}"
+                log(logging.WARNING, "CVE download failed", product=vp, error=str(e))
+                break
+            db.execute("INSERT OR REPLACE INTO cve_products VALUES(?,?,?)", (vp, time.time(), json.dumps(data)))
+            db.commit()
+            log(logging.INFO, f"CVE list updated for {vp}", cves=len(data))
+        _CVE_STATE["last"] = time.time()
+        for a in db.execute("SELECT id FROM accounts").fetchall():
+            BROKER.notify(a["id"])
+    finally:
+        _CVE_STATE["busy"] = False
+        db.close()
+
+
+def h_vulns(ctx, body):
+    """Fleet view: every vulnerable app version, worst first, with the devices that have it."""
+    assigns, catalog = load_assignments(ctx.db, ctx.account), full_catalog(ctx.db, ctx.account)
+    rows = {}
+    for r in ctx.db.execute("SELECT * FROM devices WHERE account_id=?", (ctx.account,)):
+        status = catalog_status(r["inventory"], r["manager"], catalog)
+        for key, sm in device_vulns(ctx.db, r, catalog, status).items():
+            if not sm["count"]:
+                continue
+            k = (key, sm["version"])
+            row = rows.setdefault(k, {"key": key, "name": catalog[key]["name"], "version": sm["version"], "count": sm["count"], "max": sm["max"],
+                                      "sev": sm["sev"], "kev": sm["kev"], "top": sm["top"], "devices": [], "fixed_by_update": 0})
+            row["devices"].append({"id": r["id"], "name": r["name"], "upgradable": status[key]["upgradable"], "available": status[key]["available"]})
+            row["fixed_by_update"] += int(status[key]["upgradable"])
+    out = sorted(rows.values(), key=lambda x: (-x["kev"], -x["max"], -len(x["devices"])))
+    return {"enabled": cve_enabled(ctx.db), "busy": _CVE_STATE["busy"], "error": _CVE_STATE["error"], "last": _CVE_STATE["last"], "items": out}
 
 
 # ---------------------------------------------------------------- monitoring
@@ -1350,6 +1557,7 @@ ROUTES = [
     ("GET", r"/api/audit", h_audit, "user"),
     ("GET", r"/api/overview", h_overview, "user"),
     ("GET", r"/api/monitor", h_monitor, "user"),
+    ("GET", r"/api/vulns", h_vulns, "user"),
     ("GET", r"/api/event-log", h_events, "user"),
     ("GET", r"/api/setup", h_setup, "user"),
     ("POST", r"/api/metrics-token", h_metrics_token, "user"),
@@ -1492,6 +1700,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 raise ApiError(400, "body must be an object")
             db = connect()
+            DB_LOCAL.db = db
             try:
                 ctx = Ctx()
                 ctx.db, ctx.handler = db, self

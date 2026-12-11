@@ -46,9 +46,14 @@ func TestSetupScriptsParse(t *testing.T) {
 		t.Skip("PowerShell parser check runs on Windows")
 	}
 	dir := t.TempDir()
+	scripts := map[string]string{"state-scan": stateScript()}
 	for _, it := range catalog.SetupItems() {
+		scripts[it.ID] = setupScript(it, []string{"KB5066835"})
+	}
+	for id, body := range scripts {
+		it := catalog.Setup{ID: id}
 		f := filepath.Join(dir, it.ID+".ps1")
-		os.WriteFile(f, []byte(setupScript(it, []string{"KB5066835"})), 0o600)
+		os.WriteFile(f, []byte(body), 0o600)
 		ps := `$e=$null;[void][System.Management.Automation.Language.Parser]::ParseFile('` + f + `',[ref]$null,[ref]$e);if($e){$e|ForEach-Object{$_.Message};exit 1}`
 		out, err := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", ps).CombinedOutput()
 		if err != nil {

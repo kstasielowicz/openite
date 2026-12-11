@@ -105,6 +105,11 @@ type localUI struct {
 	syncBusy   bool
 	everSynced bool
 	syncedAt   float64
+
+	// known vulnerabilities of installed apps, refreshed in the background after each scan
+	vulns    map[string]*VulnSummary
+	vulnAt   float64
+	vulnBusy bool
 }
 
 func now() float64 { return float64(time.Now().UnixNano()) / 1e9 }
@@ -160,6 +165,27 @@ func (u *localUI) sync() {
 	}
 	u.syncBusy, u.everSynced = false, true
 	u.syncMu.Unlock()
+	u.mu.Lock()
+	u.vulns = vulnsFor(u.b.Name(), inv, false) // instant, from the local cache
+	u.mu.Unlock()
+	u.hub.notify()
+	go u.scanVulns(inv)
+}
+
+// scanVulns refreshes CVE data from NVD (slow: requests are spaced out) and publishes the result.
+func (u *localUI) scanVulns(inv catalog.Inventory) {
+	u.mu.Lock()
+	if u.vulnBusy || !cveEnabled() {
+		u.mu.Unlock()
+		return
+	}
+	u.vulnBusy = true
+	u.mu.Unlock()
+	u.hub.notify()
+	v := vulnsFor(u.b.Name(), inv, true)
+	u.mu.Lock()
+	u.vulns, u.vulnAt, u.vulnBusy = v, now(), false
+	u.mu.Unlock()
 	u.hub.notify()
 }
 
@@ -271,7 +297,7 @@ func (u *localUI) device() map[string]any {
 	host, _ := os.Hostname()
 	return map[string]any{"id": 1, "name": host + " (this PC)", "os": osName(), "manager": u.b.Name(), "tags": []string{},
 		"last_seen": now(), "online": true, "have": have, "outdated": outdated, "held": held, "versions": versions,
-		"available": available, "packages": pkgs, "synced_at": u.syncedAt, "n_installed": len(u.inv.Installed), "n_upgradable": len(u.inv.Upgradable),
+		"available": available, "packages": pkgs, "synced_at": u.syncedAt, "vulns": u.vulns, "vuln_scanned": u.vulnAt, "vuln_busy": u.vulnBusy, "vuln_error": cveError(), "vuln_enabled": cveEnabled(), "n_installed": len(u.inv.Installed), "n_upgradable": len(u.inv.Upgradable),
 		"managed": false, "missing": []string{}, "sysinfo": sys, "agent_version": version, "notes": "", "settings": map[string]any{}}
 }
 
@@ -328,6 +354,8 @@ func (u *localUI) handler() http.Handler {
 	})
 	mux.HandleFunc("/api/rescan", func(w http.ResponseWriter, r *http.Request) {
 		go u.sync()
+		go stateRefresh() // a manual rescan is a full scan: settings and Windows Update too
+		go wuRefresh()
 		writeJSON(w, 200, map[string]any{})
 	})
 	mux.HandleFunc("/api/catalog", func(w http.ResponseWriter, r *http.Request) {

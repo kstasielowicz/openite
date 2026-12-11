@@ -124,6 +124,7 @@ func runSetup(s Step, onLine func(string)) (int, string) {
 	if it.Kind == "update" {
 		go wuRefresh() // the pending list changed
 	}
+	go stateRefresh()
 	return code, out
 }
 
@@ -187,6 +188,81 @@ func setupView() []map[string]any {
 			"reboot": it.Reboot, "admin": it.Admin, "recommended": it.Recommended, "arg": it.Arg})
 	}
 	return out
+}
+
+// ---------------------------------------------------------------- which settings are already in place
+
+// psStatePrelude reads settings without changing anything. Per-user values come from the person signed in at the
+// console (when the agent runs as SYSTEM its own HKCU means nothing), falling back to the first loaded user profile.
+// Optional features are read through CIM, which works without administrator rights.
+const psStatePrelude = `$ErrorActionPreference = 'SilentlyContinue'
+$me = [Security.Principal.WindowsIdentity]::GetCurrent()
+$userRoot = 'HKCU:'
+if ($me.IsSystem) {
+  $u = (Get-CimInstance Win32_ComputerSystem).UserName
+  $sid = $null
+  if ($u) { try { $sid = (New-Object Security.Principal.NTAccount($u)).Translate([Security.Principal.SecurityIdentifier]).Value } catch {} }
+  if (-not $sid) { $sid = (Get-ChildItem 'Registry::HKEY_USERS' | Where-Object { $_.PSChildName -match '^S-1-5-21-[\d-]+$' } | Select-Object -First 1).PSChildName }
+  $userRoot = "Registry::HKEY_USERS\$sid"
+}
+function UReg($path, $name) { (Get-ItemProperty -Path "$userRoot\$path" -Name $name -ErrorAction SilentlyContinue).$name }
+function UHas($path) { Test-Path "$userRoot\$path" }
+function MReg($path, $name) { (Get-ItemProperty -Path "HKLM:\$path" -Name $name -ErrorAction SilentlyContinue).$name }
+$feats = @{}; Get-CimInstance Win32_OptionalFeature | ForEach-Object { $feats[$_.Name] = $_.InstallState }
+function Feat($name) { $feats[$name] -eq 1 }
+$r = [ordered]@{}
+`
+
+func stateScript() string {
+	var b strings.Builder
+	b.WriteString(psStatePrelude)
+	for _, it := range catalog.SetupItems() {
+		if it.Check != "" {
+			fmt.Fprintf(&b, "try { $r['%s'] = [bool](& { %s }) } catch { $r['%s'] = $null }\n", it.ID, it.Check, it.ID)
+		}
+	}
+	b.WriteString("$r | ConvertTo-Json -Compress\n")
+	return b.String()
+}
+
+var (
+	stMu    sync.Mutex
+	stState map[string]bool
+	stAt    time.Time
+	stBusy  bool
+)
+
+// stateRefresh re-reads which setup actions are already applied (a second or two of PowerShell).
+func stateRefresh() {
+	if runtime.GOOS != "windows" {
+		return
+	}
+	stMu.Lock()
+	if stBusy {
+		stMu.Unlock()
+		return
+	}
+	stBusy = true
+	stMu.Unlock()
+	st := map[string]bool{}
+	_, out := probe([]string{"powershell", "-NoProfile", "-NonInteractive", "-Command", stateScript()}, nil, 2*time.Minute)
+	var raw map[string]*bool
+	ok := json.Unmarshal([]byte(strings.TrimSpace(out)), &raw) == nil
+	for k, v := range raw {
+		if v != nil {
+			st[k] = *v
+		}
+	}
+	stMu.Lock()
+	if ok {
+		stState, stAt = st, time.Now()
+	}
+	stBusy = false
+	cb := wuChanged
+	stMu.Unlock()
+	if ok && cb != nil {
+		cb()
+	}
 }
 
 // ---------------------------------------------------------------- pending Windows updates, refreshed in the background
@@ -260,11 +336,25 @@ func withWindowsUpdates(s SysInfo) SysInfo {
 				time.Sleep(6 * time.Hour)
 			}
 		}()
+		go func() {
+			for {
+				stateRefresh()
+				time.Sleep(30 * time.Minute)
+			}
+		}()
 	})
 	wuMu.Lock()
-	defer wuMu.Unlock()
 	if !wuAt.IsZero() {
 		s.WinUpdates, s.WUScanned = append([]WinUpdate{}, wuList...), wuAt.Unix()
 	}
+	wuMu.Unlock()
+	stMu.Lock()
+	if stState != nil {
+		s.SetupState = map[string]bool{}
+		for k, v := range stState {
+			s.SetupState[k] = v
+		}
+	}
+	stMu.Unlock()
 	return s
 }

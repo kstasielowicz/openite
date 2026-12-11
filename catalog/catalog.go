@@ -20,6 +20,7 @@ type App struct {
 	Brew     string   `json:"brew,omitempty"`
 	Apt      string   `json:"apt,omitempty"`
 	Match    []string `json:"match,omitempty"` // extra display names seen in installed-program lists
+	CPE      string   `json:"cpe,omitempty"`   // NVD vendor:product, for known-vulnerability (CVE) checks
 }
 
 type Pack struct {
@@ -72,6 +73,7 @@ type Setup struct {
 	Recommended bool     `json:"recommended,omitempty"`
 	Arg         string   `json:"arg,omitempty"` // "kb" when the action takes KB numbers
 	PS          []string `json:"ps"`
+	Check       string   `json:"check,omitempty"` // PowerShell expression: $true when the setting is already in place
 }
 
 func SetupItems() []Setup { var s []Setup; mustLoad("setup.json", &s); return s }

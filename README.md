@@ -2,7 +2,7 @@
 
 Open-source Ninite-style software manager. Pick apps, press Install; keep one PC, a home lab or a whole fleet installed and up to date. It uses your OS's own package manager (winget / Homebrew / apt), so software always comes from official sources. MIT licensed, zero dependencies.
 
-**What you get:** 87 apps with icons · starter presets · exact versions and update holds · runtimes (.NET, Visual C++, DirectX, Java) · driver guidance · Windows setup (tweaks, optional features, Windows Update) · silent uninstall · automatic updates · hardware and health details for every machine · live progress with plain-language failure explanations · first-run guided setup · one static binary · optional multi-device server with monitoring, events, device records and Prometheus/Grafana.
+**What you get:** 129 apps with icons · starter presets · exact versions and update holds · runtimes (.NET, Visual C++, DirectX, Java) · driver guidance · Windows setup (tweaks, optional features, Windows Update) that shows what is already on · known-vulnerability (CVE) checks for installed versions · silent uninstall · automatic updates · hardware and health details for every machine · live progress with plain-language failure explanations · first-run guided setup · one static binary · optional multi-device server with monitoring, events, device records and Prometheus/Grafana.
 
 ## Quick start (Windows)
 

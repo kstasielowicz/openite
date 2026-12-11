@@ -140,6 +140,20 @@ There is no federation or cross-server dashboard yet. If you need one view over 
 - **Time:** scheduled updates use the **server's local time**; set `TZ` (Docker) or the system clock accordingly.
 - **Ports:** only the server port (default 8080, or 443 behind your proxy) needs to be reachable from devices.
 
+## 5a. Known vulnerabilities (CVE)
+
+The **Security** page lists every vulnerable app version in the fleet, worst first: actively exploited (CISA KEV) and critical ones on top, with the devices that have it and an **Update** button for the devices where an update is already waiting. Each device's Software tab and every app's details show the same per version, with links to the CVE entries.
+
+How it works: the server downloads each installed app's CVE list from the US National Vulnerability Database (nvd.nist.gov) once a day and matches it against installed versions itself. Only product names such as `mozilla:firefox` are sent; nothing about your devices. NVD entries without a clear version range are ignored, so an empty list means "nothing known", not "proven safe". 78 catalog apps have a CVE mapping.
+
+| Variable / setting | Effect |
+|---|---|
+| Settings → Vulnerability checks | Turn the checks on or off (administrator). |
+| `OPENITE_NVD_API_KEY` | Free key from nvd.nist.gov: faster downloads (otherwise one request every 6.5 s, as NVD asks). |
+| `OPENITE_NO_CVE=1` | Never contact NVD. Works for the server and the local app. |
+
+**Windows settings.** Agents also report which *Windows setup* settings are already in place (file extensions, dark mode, SMB1, WSL…), read for the signed-in user. A device's Overview shows them, with one click to apply the recommended ones that are off.
+
 ## 5b. Logs and monitoring
 
 **Console logs.** The server prints one line per event, readable in `docker logs openite` or `journalctl`:

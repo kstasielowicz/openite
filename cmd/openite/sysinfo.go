@@ -38,13 +38,14 @@ type SysInfo struct {
 	User       string   `json:"user"`
 	Elevated   bool     `json:"elevated"`
 	// Windows only: full build with patch level (10.0.26200.9457), feature release (25H2), serial and patch state
-	Build      string      `json:"build,omitempty"`
-	Release    string      `json:"release,omitempty"`
-	Edition    string      `json:"edition,omitempty"`
-	Serial     string      `json:"serial,omitempty"`
-	LastPatch  string      `json:"last_patch,omitempty"` // newest installed update, e.g. "KB5066835 (2026-09-10)"
-	WinUpdates []WinUpdate `json:"win_updates,omitempty"`
-	WUScanned  int64       `json:"wu_scanned,omitempty"` // unix time of the last Windows Update scan, 0 = never
+	Build      string          `json:"build,omitempty"`
+	Release    string          `json:"release,omitempty"`
+	Edition    string          `json:"edition,omitempty"`
+	Serial     string          `json:"serial,omitempty"`
+	LastPatch  string          `json:"last_patch,omitempty"` // newest installed update, e.g. "KB5066835 (2026-09-10)"
+	WinUpdates []WinUpdate     `json:"win_updates,omitempty"`
+	WUScanned  int64           `json:"wu_scanned,omitempty"`  // unix time of the last Windows Update scan, 0 = never
+	SetupState map[string]bool `json:"setup_state,omitempty"` // setup action id -> already in place
 }
 
 type flexStrings []string

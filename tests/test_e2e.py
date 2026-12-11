@@ -427,6 +427,27 @@ class E2E(unittest.TestCase):
         self.assertEqual(self.call("GET", "/api/home")[0], 404)  # no auto-login on the multi-user server
 
 
+    def test_vulnerabilities(self):
+        tok = self.register("cve@b.co")
+        a, d = self.enroll(tok, "pc-cve")
+        a.checkin(installed={"7zip.7zip": "24.07", "Mozilla.Firefox": "200.0"})
+        cves = [{"id": "CVE-2025-0411", "score": 7.0, "sev": "HIGH", "kev": True, "pub": "2025-01-25", "sum": "MotW bypass", "m": [{"v": "*", "ei": "24.09"}]},
+                {"id": "CVE-OLD", "score": 9.8, "sev": "CRITICAL", "pub": "2008-01-01", "sum": "ancient", "m": [{"v": "*"}]},
+                {"id": "CVE-DATE", "score": 8.0, "sev": "HIGH", "pub": "2019-01-01", "sum": "dated", "m": [{"v": "*", "e": "2019-08-07"}]}]
+        db = server.connect()
+        db.execute("INSERT OR REPLACE INTO cve_products VALUES(?,?,?)", ("7-zip:7-zip", 1.0, server.json.dumps(cves)))
+        db.commit()
+        db.close()
+        dev = [x for x in self.call("GET", "/api/devices", token=tok)[1] if x["id"] == d][0]
+        v = dev["vulns"]["7zip"]
+        self.assertEqual((v["count"], v["kev"], v["max"], v["top"][0]["id"]), (1, 1, 7.0, "CVE-2025-0411"))
+        self.assertNotIn("firefox", dev["vulns"])  # no CVE data downloaded for it: unknown, not "clean"
+        _, fleet = self.call("GET", "/api/vulns", token=tok)
+        self.assertEqual(fleet["items"][0]["devices"][0]["name"], "pc-cve")
+        a.checkin(installed={"7zip.7zip": "24.09"})
+        dev = [x for x in self.call("GET", "/api/devices", token=tok)[1] if x["id"] == d][0]
+        self.assertEqual(dev["vulns"]["7zip"]["count"], 0)
+
     def test_name_matching_index(self):
         inv = {"installed_names": {"Python3.12 (64-bit)": "3.12", "Visual Studio Code": "1.99", "Pythonista": "1"}, "upgradable_names": {"Git 2.51.0": "2.6"}}
         st = lambda name, match=(): server.app_status({"name": name, "match": list(match)}, "winget", inv)

@@ -197,6 +197,11 @@ th[aria-sort=ascending] .thsort .ic{transform:rotate(180deg)}
 .card .sb .busy{color:var(--accent-text);font-weight:600}.card .sb .err{color:var(--bad);font-weight:600}
 .card .sb .in{color:var(--ok-text)}
 .chip{display:inline-flex;align-items:center;gap:4px;height:19px;padding:0 7px;border-radius:99px;font-size:11.5px;font-weight:620;white-space:nowrap}
+.chip.bad{background:var(--bad-weak);color:var(--bad)}
+.cves{display:flex;flex-direction:column;gap:6px}
+.cve{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;color:inherit;text-decoration:none}.cve:hover{border-color:var(--line);background:var(--panel2)}
+.cve .score{flex:none;width:38px;height:26px;border-radius:7px;display:grid;place-items:center;font:600 12.5px var(--mono)}
+.cve .score.bad{background:var(--bad-weak);color:var(--bad)}.cve .score.warn{background:var(--warn-weak);color:var(--warn-text)}.cve .score.mute{background:var(--hover);color:var(--text2)}
 .chip.ok{background:var(--ok-weak);color:var(--ok-text)}.chip.warn{background:var(--warn-weak);color:var(--warn-text)}.chip.info{background:var(--accent-weak);color:var(--accent-text)}.chip.mute{background:var(--hover);color:var(--text2)}
 .card .tick{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;color:transparent;flex:none;transition:all .12s;background:var(--panel)}
 .card:hover .tick{border-color:var(--text3)}
@@ -237,6 +242,10 @@ th[aria-sort=ascending] .thsort .ic{transform:rotate(180deg)}
 .setrow{display:flex;align-items:flex-start;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line2);cursor:pointer;transition:background .12s}
 .setrow:last-child{border-bottom:0}.setrow:hover{background:var(--panel2)}.setrow.on{background:color-mix(in srgb,var(--accent-weak) 55%,transparent)}
 .setrow input[type=checkbox]{margin-top:3px}
+.setrow.done .name{color:var(--text2)}
+.wsgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;padding:8px 18px 14px}
+.ws{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:13px;min-width:0}.ws span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:860px){.wsgrid{grid-template-columns:1fr}}
 .formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--text3)}.legend span{display:inline-flex;align-items:center;gap:5px}
 .cells{display:flex;gap:2px;min-width:240px}.cell{flex:1;height:22px;border-radius:3px;background:var(--hover);display:block;min-width:4px}
@@ -542,6 +551,24 @@ const allCats = () => { const r = c => c === 'Runtimes & prerequisites' ? 2 : c 
 const tags = () => [...new Set(S.devices.flatMap(d => d.tags))].sort();
 const targets = () => S.lite ? S.devices : S.devices.filter(d => S.sel.devices.has(d.id));
 
+// Known vulnerabilities: tone by severity, and the worst finding for an app across the devices in view.
+const SEV_TONE = {CRITICAL: 'bad', HIGH: 'bad', MEDIUM: 'warn', LOW: 'mute', UNKNOWN: 'mute'};
+const cveChip = v => v && v.count ? h('span', {class: 'chip ' + (v.kev ? 'bad' : SEV_TONE[v.sev] || 'mute'), title: `${plural(v.count, 'known vulnerability', 'known vulnerabilities')} in ${v.version}` + (v.kev ? `, ${v.kev} actively exploited` : '') + ` · highest CVSS ${v.max}`},
+  ic('shield', 10), v.kev ? 'Exploited' : plural(v.count, 'CVE')) : null;
+function appVuln(key, devs) {
+  let worst = null;
+  for (const d of devs) { const v = (d.vulns || {})[key]; if (v && v.count && (!worst || v.kev > worst.kev || v.max > worst.max)) worst = v; }
+  return worst;
+}
+const nvdLink = id => 'https://nvd.nist.gov/vuln/detail/' + encodeURIComponent(id);
+function cveList(v) {
+  return h('div', {class: 'cves'}, v.top.map(e => h('a', {class: 'cve', href: nvdLink(e.id), target: '_blank', rel: 'noopener noreferrer'},
+    h('span', {class: 'score ' + (SEV_TONE[e.sev] || 'mute')}, e.score ? e.score.toFixed(1) : '?'),
+    h('div', {class: 'grow', style: {minWidth: 0}}, h('div', {class: 'row', style: {gap: '6px'}}, h('span', {class: 'mono name'}, e.id), e.kev ? h('span', {class: 'chip bad'}, 'Actively exploited') : null, h('span', {class: 'muted', style: {fontSize: '12px'}}, e.pub)),
+      h('div', {class: 'muted', style: {fontSize: '12.5px'}}, e.sum)), ic('external', 13))),
+    v.count > v.top.length ? h('div', {class: 'note', style: {padding: '6px 2px'}}, `and ${v.count - v.top.length} more`) : null);
+}
+
 function appInfo(a, devs) {
   let inst = 0, out = 0, held = 0, ver = '', avail = '';
   for (const d of devs) {
@@ -591,6 +618,7 @@ async function load() {
   if (!S.setup.length) want.push('setup');
   if (!S.lite && r === 'monitoring') want.push('monitor');
   if (!S.lite && r === 'events') want.push('events');
+  if (!S.lite && r === 'security') want.push('vulns');
   const PATH = {monitor: 'monitor?range=' + S.monRange, events: 'event-log' + (S.evLevel ? '?level=' + S.evLevel : '')};
   const res = await Promise.all(want.map(p => api('GET', '/api/' + (PATH[p] || p))));
   want.forEach((p, i) => { if (p === 'events' && S.evKeep && S.events.length > res[i].length) { const ids = new Set(S.events.map(e => e.id)); S.events = res[i].filter(e => !ids.has(e.id)).concat(S.events); } else S[p] = res[i]; });
@@ -598,7 +626,7 @@ async function load() {
   if (!S.autoSel && S.devices.length === 1) { S.sel.devices.add(S.devices[0].id); S.autoSel = true; }
   if (S.lite) { S.sync = await api('GET', '/api/sync'); if (!S.hw) api('GET', '/api/hardware').then(x => { S.hw = x; render(); }).catch(() => {}); }
 }
-const signature = () => JSON.stringify([S.devices, S.jobs.map(j => [j.id, j.status, j.finished, (j.log || '').length, j.steps]), S.catalog.length, S.sync.busy, S.profiles, S.overview, S.assignments, S.schedules, S.settings, S.scripts.length, S.live, S.monitor, S.events]);
+const signature = () => JSON.stringify([S.devices, S.jobs.map(j => [j.id, j.status, j.finished, (j.log || '').length, j.steps]), S.catalog.length, S.sync.busy, S.profiles, S.overview, S.assignments, S.schedules, S.settings, S.scripts.length, S.live, S.monitor, S.events, S.vulns]);
 async function poll(force) {   // timers skip hidden tabs; live events and becoming visible again always refresh
   if (!S.token || (document.hidden && !force)) return;
   const before = signature();
@@ -670,9 +698,11 @@ function navModel() {
       d && /windows/i.test(d.os || (d.sysinfo || {}).os || '') ? {id: 'setup', label: 'Windows setup', icon: 'wrench', n: wu || '', tone: 'warn', hint: plural(wu, 'Windows update') + ' waiting'} : null,
       {id: 'activity', label: 'Activity', icon: 'activity', n: running || '', tone: 'info'}].filter(Boolean)}]; }
   const offline = S.devices.filter(d => !d.online).length;
+  const vulnDevs = S.devices.filter(d => Object.values(d.vulns || {}).some(v => v.kev || v.max >= 9)).length;
   return [
     {items: [{id: 'overview', label: 'Overview', icon: 'overview'}, {id: 'devices', label: 'Devices', icon: 'server', n: S.devices.length || ''},
              {id: 'monitoring', label: 'Monitoring', icon: 'wifi', n: offline || '', tone: 'warn', hint: plural(offline, 'device') + ' offline'},
+             {id: 'security', label: 'Security', icon: 'shield', n: vulnDevs || '', tone: 'warn', hint: plural(vulnDevs, 'device') + ' with exploited or critical vulnerabilities'},
              {id: 'apps', label: 'Apps', icon: 'apps'}, {id: 'activity', label: 'Activity', icon: 'activity', n: running || '', tone: 'info'}]},
     {title: 'Automation', items: [{id: 'profiles', label: 'Profiles', icon: 'layers'}, {id: 'scripts', label: 'Scripts', icon: 'terminal'}, {id: 'automation', label: 'Auto-sync', icon: 'sync'}]},
     {title: 'Administration', items: [{id: 'events', label: 'Events', icon: 'list'}, {id: 'audit', label: 'Audit log', icon: 'log'}, {id: 'settings', label: 'Settings', icon: 'settings'}]},
@@ -720,7 +750,7 @@ function render() {
   const scroll = window.scrollY;
   if (!S.token && !S.lite) { root.replaceChildren(loginView()); return; }
   let {page} = routeOf();
-  const okPages = S.lite ? ['apps', 'system', 'setup', 'activity'] : ['overview', 'devices', 'device', 'monitoring', 'apps', 'activity', 'profiles', 'profile', 'scripts', 'automation', 'events', 'audit', 'settings'];
+  const okPages = S.lite ? ['apps', 'system', 'setup', 'activity'] : ['overview', 'devices', 'device', 'monitoring', 'security', 'apps', 'activity', 'profiles', 'profile', 'scripts', 'automation', 'events', 'audit', 'settings'];
   if (!okPages.includes(page)) page = S.lite ? 'apps' : 'overview';
   let view;
   try { view = PAGES[page](); } catch (e) { console.error(e); view = h('div', {class: 'content'}, h('div', {class: 'panel empty'}, h('h3', {}, 'Something went wrong'), h('p', {}, String(e.message)))); }
@@ -800,6 +830,7 @@ function appCard(a, devs) {
                    : h('span', {class: 'chip ok'}, 'Installed'),
       i.n === 1 && i.ver && !i.out ? h('span', {class: 'mono', style: {fontSize: '11.5px'}}, i.ver) : i.n > 1 ? h('span', {}, `${i.inst}/${i.n}`) : null);
     if (i.held) sub.push(h('span', {class: 'chip info', title: 'Held: skipped by "Update everything"'}, ic('pause', 10), 'Held'));
+    const vu = appVuln(a.key, devs); if (vu) sub.unshift(cveChip(vu));
   }
   else sub.push(a.category);
   const quick = [];
@@ -919,6 +950,12 @@ function renderDrawer() {
         return h('tr', {}, h('td', {}, d.name), h('td', {class: 'mono'}, i.inst ? (d.versions || {})[a.key] || 'installed' : '—'),
           h('td', {class: 'r'}, !i.inst ? badge('Not installed') : i.out ? badge('Update ' + i.avail, 'warn') : badge('Up to date', 'ok'), i.held ? h('span', {style: {marginLeft: '6px'}}, badge('Held', 'info')) : null)); }))),
     devs.length > 8 && h('div', {class: 'note', style: {marginTop: '6px'}}, `and ${devs.length - 8} more devices`),
+    (() => { const v = appVuln(a.key, devs); if (!v) return null;
+      return [h('h4', {}, 'Security'), v.count === 0 ? h('div', {class: 'row'}, h('span', {class: 'chip ok'}, ic('check', 10), 'No known vulnerabilities'), h('span', {class: 'muted'}, `in ${v.version} (NVD)`))
+        : [h('div', {class: 'callout ' + (v.kev || v.max >= 7 ? 'bad' : ''), style: {marginBottom: '10px'}}, ic('shield', 16), h('div', {},
+            h('b', {style: {fontWeight: 600}}, `${plural(v.count, 'known vulnerability', 'known vulnerabilities')} in ${v.version}`),
+            h('div', {}, v.kev ? `${v.kev} of them ${v.kev === 1 ? 'is' : 'are'} being exploited by attackers right now. Update as soon as you can.` : `Highest severity ${v.sev.toLowerCase()} (CVSS ${v.max}).` + (appInfo(a, devs).out ? ' An update is available.' : '')))),
+          cveList(v)]]; })(),
     h('h4', {}, 'Version'),
     h('div', {class: 'row', style: {flexWrap: 'nowrap'}}, vin, h('button', {class: 'btn', onclick: setVer}, cur ? 'Update selection' : 'Add to selection')),
     h('datalist', {id: 'vers'}, ((vinfo && vinfo.versions) || []).slice(0, 60).map(v => h('option', {value: v}))),
@@ -1015,7 +1052,7 @@ PAGES.system = function () {
         stat('uptime', '', 'Uptime', uptime(si.uptime_s), si.mem_total_mb ? gb(si.mem_total_mb) + ' memory' : '', null)),
       h('div', {class: 'grid2'},
         h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'System')), h('div', {class: 'pb', style: {paddingTop: '6px', paddingBottom: '6px'}}, h('div', {class: 'kv'}, sysRows(si, d)))),
-        h('div', {class: 'stack'}, healthPanel(si, null), /windows/i.test(si.os || d.os || '') ? winUpdatePanel(d) : null,
+        h('div', {class: 'stack'}, securityPanel(d), healthPanel(si, null), /windows/i.test(si.os || d.os || '') ? winUpdatePanel(d) : null,
           drv.length > 0 && h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'Drivers and vendor tools'), h('span', {class: 'sub'}, 'Vendor tools only, never raw drivers')),
             h('div', {class: 'pb flush'}, drv.map(a => h('div', {class: 'list-row'}, h('span', {class: 'pkgtile'}, ic(a.app_key ? 'wrench' : 'external', 15)), h('div', {class: 'grow'}, h('div', {class: 'name'}, a.title), h('div', {class: 'muted', style: {fontSize: '12.5px'}}, a.why)),
               a.app_key ? h('button', {class: 'btn sm', onclick: () => { S.sel.apps.set(a.app_key, {version: ''}); go('apps'); toast('Added to your selection'); }}, 'Add to selection')
@@ -1024,6 +1061,24 @@ PAGES.system = function () {
 };
 const JUNK = /^(to be filled.*|system (product|manufacturer|version)( name)?|default string|not applicable|none|n\/a|o\.?e\.?m\.?|x\.x)$/i;
 const clean = v => v && !JUNK.test(String(v).trim()) ? v : '';
+
+// Known vulnerabilities in what is installed on this PC, worst first, with the fix when there is one.
+function securityPanel(d) {
+  if (d.vuln_enabled === false) return null;
+  const vs = Object.entries(d.vulns || {}).filter(([, v]) => v.count).map(([k, v]) => ({a: catOf(k), v})).filter(x => x.a)
+    .sort((x, y) => y.v.kev - x.v.kev || y.v.max - x.v.max);
+  const checked = Object.keys(d.vulns || {}).length;
+  return h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('span', {class: 'pkgtile'}, ic('shield', 15)), h('div', {}, h('h3', {}, 'Security'),
+      h('div', {class: 'sub'}, d.vuln_busy ? 'Checking installed versions against the National Vulnerability Database…' : d.vuln_scanned ? `${checked} apps checked against NVD · ${ago(d.vuln_scanned)}` : 'Known vulnerabilities (CVE) in installed versions')),
+      d.vuln_busy ? h('div', {class: 'r'}, h('span', {class: 'spin'})) : null),
+    d.vuln_error ? h('div', {class: 'pb'}, h('div', {class: 'callout'}, ic('alert', 16), h('div', {}, d.vuln_error))) : null,
+    vs.length === 0 ? h('div', {class: 'pb row'}, checked ? h('span', {class: 'chip ok'}, ic('check', 11), 'No known vulnerabilities') : null, h('span', {class: 'muted'}, checked ? 'in the versions installed here.' : d.vuln_busy ? '' : 'Results appear after the first check.'))
+    : h('div', {}, vs.map(({a, v}) => { const out = d.outdated.includes(a.key);
+        return h('div', {class: 'list-row'}, tile(a, 's'), h('div', {class: 'grow', style: {minWidth: 0}}, h('div', {class: 'row', style: {gap: '6px'}}, h('span', {class: 'name'}, a.name), h('span', {class: 'mono muted'}, v.version), cveChip(v)),
+            h('div', {class: 'muted', style: {fontSize: '12.5px'}}, `${plural(v.count, 'CVE')} · highest CVSS ${v.max}` + (out ? ` · update to ${(d.available || {})[a.key] || 'latest'} available` : ' · no update offered yet'))),
+          h('button', {class: 'btn xs ghost', onclick: () => { S.drawer = a.key; render(); }}, 'Details'),
+          out ? h('button', {class: 'btn xs warn', onclick: () => runJob([{type: 'upgrade', apps: [a.key]}], 'Update ' + a.name, 'Update')}, ic('arrow-up', 12), 'Update') : null); })));
+}
 
 // Every package the package manager reports, catalog or not, with per-package actions.
 function packagesPanel(d) {
@@ -1195,7 +1250,7 @@ PAGES.device = function () {
   const crumb = h('div', {class: 'crumb'}, h('a', {href: '#/devices'}, 'Devices'), ic('chevron-right', 13), d.name);
   let body;
   if (tab === 'overview') body = h('div', {}, h('div', {class: 'grid2'}, h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'System')), h('div', {class: 'pb'}, h('div', {class: 'kv'}, sysRows(si, d)))),
-      h('div', {class: 'stack'}, recordSummary(d), healthPanel(si, d), isWin ? winUpdatePanel(d, {offline: !d.online}) : null, d.notes ? h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'Notes')), h('div', {class: 'pb sec', style: {whiteSpace: 'pre-wrap'}}, d.notes)) : null,
+      h('div', {class: 'stack'}, recordSummary(d), healthPanel(si, d), isWin ? winUpdatePanel(d, {offline: !d.online}) : null, isWin && si.setup_state ? winSettingsPanel(d) : null, d.notes ? h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'Notes')), h('div', {class: 'pb sec', style: {whiteSpace: 'pre-wrap'}}, d.notes)) : null,
         d.managed ? h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'Auto-sync'), d.missing.length ? badge('Out of sync', 'warn') : badge('In sync', 'ok')),
           d.missing.length ? h('div', {class: 'pb sec'}, 'Differences: ' + d.missing.join(', ')) : h('div', {class: 'pb sec'}, 'This device matches its assigned profiles.')) : null)));
   else if (tab === 'software') body = softwareTab(d);
@@ -1213,10 +1268,11 @@ function softwareTab(d) {
   const act = (kind, a) => { S.sel.devices = new Set([d.id]); S.sel.apps.clear(); S.sel.apps.set(a.key, {version: ''}); runJob([{type: kind, apps: [a.key]}], `${kind} ${a.name}`, kind === 'upgrade' ? 'Update' : kind === 'pin' ? 'Hold' : kind === 'unpin' ? 'Release' : 'Uninstall'); };
   return h('div', {}, h('div', {class: 'toolbar'}, h('div', {class: 'seg'}, [['all', 'All'], ['updates', 'Updates'], ['held', 'Held']].map(([id, l]) => h('button', {class: filter === id ? 'on' : '', onclick: () => { S.swFilter = id; render(); }}, l))),
       h('span', {class: 'muted'}, `${d.have.length} catalog apps · ${Math.max(0, d.n_installed - d.have.length)} other packages not shown`)),
-    h('div', {class: 'panel tbl-wrap'}, apps.length === 0 ? h('div', {class: 'empty'}, 'Nothing to show.') : h('table', {class: 'tbl'}, h('thead', {}, h('tr', {}, ['App', 'Installed', 'Available', ''].map(t => h('th', {}, t)))),
+    h('div', {class: 'panel tbl-wrap'}, apps.length === 0 ? h('div', {class: 'empty'}, 'Nothing to show.') : h('table', {class: 'tbl'}, h('thead', {}, h('tr', {}, ['App', 'Installed', 'Available', 'Security', ''].map(t => h('th', {}, t)))),
       h('tbody', {}, apps.map(a => { const held = (d.held || []).includes(a.key), out = d.outdated.includes(a.key);
         return h('tr', {}, h('td', {}, h('div', {class: 'row', style: {flexWrap: 'nowrap'}}, tile(a, 's'), h('span', {class: 'name'}, a.name), held ? badge('Held', 'info') : null)),
           h('td', {class: 'mono'}, (d.versions || {})[a.key] || '—'), h('td', {class: 'mono'}, out ? h('span', {style: {color: 'var(--warn)'}}, (d.available || {})[a.key] || 'yes') : h('span', {class: 'muted'}, '—')),
+          h('td', {}, (d.vulns || {})[a.key] ? ((d.vulns[a.key].count ? h('button', {class: 'btn xs ghost', style: {padding: 0}, onclick: () => { S.drawer = a.key; S.sel.devices = new Set([d.id]); render(); }}, cveChip(d.vulns[a.key])) : h('span', {class: 'chip ok'}, 'No known CVEs'))) : h('span', {class: 'muted'}, '—')),
           h('td', {class: 'r'}, h('div', {class: 'row', style: {justifyContent: 'flex-end', gap: '4px', flexWrap: 'nowrap'}},
             out && h('button', {class: 'btn sm', onclick: () => act('upgrade', a)}, 'Update'),
             h('button', {class: 'btn sm ghost', title: held ? 'Allow updates again' : 'Stop updating this app', onclick: () => act(held ? 'unpin' : 'pin', a)}, ic(held ? 'play' : 'pause', 14), held ? 'Release' : 'Hold'),
@@ -1418,7 +1474,9 @@ PAGES.settings = function () {
         h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'Access')), h('div', {class: 'pb'}, h('label', {class: 'row', style: {gap: '10px', cursor: 'pointer', alignItems: 'flex-start', flexWrap: 'nowrap'}}, reg, h('span', {}, h('b', {}, 'Allow new accounts to register'), h('div', {class: 'muted'}, 'Turn this off once your team has accounts, so strangers cannot sign up.'))))),
         h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'Agents')), h('div', {class: 'pb'}, h('div', {class: 'field', style: {marginBottom: 0}}, h('label', {}, 'Check-in interval'), h('div', {class: 'row'}, poll, h('span', {class: 'muted'}, 'seconds')), h('span', {class: 'hint'}, 'How often devices ask for work. Live updates make the web page instant regardless; this is how fast a device notices new work. Agents adopt a change within one interval.')))),
         h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'Data')), h('div', {class: 'pb'}, h('div', {class: 'field', style: {marginBottom: 0}}, h('label', {}, 'Keep job history'), h('div', {class: 'row'}, ret, h('span', {class: 'muted'}, 'days')), h('span', {class: 'hint'}, 'Older finished jobs are deleted automatically. The audit log keeps 365 days.'))))),
-        h('div', {class: 'stack'}, monitoringSettings(s), h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'About this server')), h('div', {class: 'pb'}, h('div', {class: 'kv'},
+        h('div', {class: 'stack'}, monitoringSettings(s), h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'Vulnerability checks')), h('div', {class: 'pb'},
+          h('label', {class: 'row', style: {gap: '10px', cursor: 'pointer', alignItems: 'flex-start', flexWrap: 'nowrap'}}, h('input', {type: 'checkbox', checked: s.cve_checks && !s.cve_env_off, disabled: dis || s.cve_env_off, onchange: async e => { try { await api('PUT', '/api/settings', {cve_checks: e.target.checked}); toast('Saved'); } catch (er) { toast(er.message, 'error'); } }}),
+            h('span', {}, h('b', {}, 'Check installed versions for known vulnerabilities (CVE)'), h('div', {class: 'muted'}, 'The server downloads CVE lists from the US National Vulnerability Database (nvd.nist.gov) once a day per app. Only app names such as "mozilla:firefox" are sent, never anything about your devices.' + (s.nvd_key ? ' An NVD API key is set.' : ' Set OPENITE_NVD_API_KEY for faster downloads.') + (s.cve_env_off ? ' Turned off by OPENITE_NO_CVE.' : '')))))), h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'About this server')), h('div', {class: 'pb'}, h('div', {class: 'kv'},
           h('div', {}, 'Version'), h('div', {}, s.version), h('div', {}, 'Server time'), h('div', {}, s.server_time.replace('T', ' ')), h('div', {}, 'Time zone'), h('div', {}, s.timezone), h('div', {}, 'Accounts'), h('div', {}, s.accounts), h('div', {}, 'Your role'), h('div', {}, s.is_admin ? 'Administrator' : 'Member'))))))));
 };
 </script>
@@ -1436,17 +1494,32 @@ function setupPicker(sel, onChange, opts = {}) {
   const only = opts.kinds ? S.setup.filter(it => opts.kinds.includes(it.kind)) : S.setup;
   const groups = setupGroups().map(([g, items]) => [g, items.filter(it => only.includes(it))]).filter(([, items]) => items.length);
   const toggle = it => { sel.has(it.id) ? sel.delete(it.id) : sel.set(it.id, {args: []}); onChange(); };
+  const state = opts.state || null;   // setup_state from the device: id -> already in place
+  const isOn = it => state && state[it.id] === true;
   return h('div', {class: 'stack'}, groups.map(([g, items]) => h('div', {class: 'panel'},
-    h('div', {class: 'ph'}, h('span', {class: 'pkgtile'}, ic(SETUP_ICON[g] || 'wrench', 15)), h('h3', {}, g), h('span', {class: 'sub'}, `${items.filter(it => sel.has(it.id)).length} of ${items.length} chosen`),
-      items.some(it => it.recommended) ? h('div', {class: 'r'}, h('button', {class: 'btn xs ghost', onclick: () => { items.filter(it => it.recommended).forEach(it => sel.has(it.id) || sel.set(it.id, {args: []})); onChange(); }}, ic('star', 12), 'Recommended')) : null),
+    h('div', {class: 'ph'}, h('span', {class: 'pkgtile'}, ic(SETUP_ICON[g] || 'wrench', 15)), h('h3', {}, g), h('span', {class: 'sub'}, `${items.filter(it => sel.has(it.id)).length} of ${items.length} chosen` + (state && items.some(isOn) ? ` · ${items.filter(isOn).length} already on` : '')),
+      items.some(it => it.recommended && !isOn(it)) ? h('div', {class: 'r'}, h('button', {class: 'btn xs ghost', title: 'Tick the recommended settings that are not on yet', onclick: () => { items.filter(it => it.recommended && !isOn(it)).forEach(it => sel.has(it.id) || sel.set(it.id, {args: []})); onChange(); }}, ic('star', 12), 'Recommended')) : null),
     h('div', {}, items.map(it => { const on = sel.has(it.id);
       const kb = it.arg === 'kb' && on ? h('input', {class: 'input', 'data-fk': 'kb-' + it.id, placeholder: 'KB5066835, KB890830', value: (sel.get(it.id).args || []).join(', '), style: {marginTop: '8px', maxWidth: '360px', fontFamily: 'var(--mono)'},
         onclick: e => e.stopPropagation(), oninput: e => { sel.get(it.id).args = e.target.value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean); }}) : null;
-      return h('label', {class: 'setrow' + (on ? ' on' : '')}, h('input', {type: 'checkbox', checked: on, onchange: () => toggle(it)}),
-        h('div', {class: 'grow'}, h('div', {class: 'row', style: {gap: '8px'}}, h('span', {class: 'name'}, it.name), it.recommended ? h('span', {class: 'chip ok'}, 'Recommended') : null,
+      const now = state && it.id in state ? state[it.id] : null;
+      return h('label', {class: 'setrow' + (on ? ' on' : '') + (now === true && !on ? ' done' : '')}, h('input', {type: 'checkbox', checked: on, onchange: () => toggle(it)}),
+        h('div', {class: 'grow'}, h('div', {class: 'row', style: {gap: '8px'}}, h('span', {class: 'name'}, it.name),
+          now === true ? h('span', {class: 'chip ok', title: 'Detected on this device in the last scan'}, ic('check', 10), 'On now') : now === false ? h('span', {class: 'chip mute', title: 'Detected on this device in the last scan'}, 'Off now') : null,
+          it.recommended && now !== true ? h('span', {class: 'chip info'}, 'Recommended') : null,
           it.reboot === 'yes' ? h('span', {class: 'chip warn', title: 'Windows has to restart to finish'}, 'Restart') : it.reboot === 'maybe' ? h('span', {class: 'chip mute'}, 'May restart') : null,
           it.admin ? h('span', {class: 'chip mute', title: 'Needs administrator rights (the agent service has them)'}, 'Admin') : null),
           h('div', {class: 'muted', style: {fontSize: '12.5px', marginTop: '2px'}}, it.desc), kb)); })))));
+}
+
+// What the device reported about its Windows settings, with a one-click fix for anything off.
+function winSettingsPanel(d) {
+  const st = (d.sysinfo || {}).setup_state || {};
+  const items = S.setup.filter(it => it.id in st);
+  const off = items.filter(it => !st[it.id] && it.recommended);
+  return h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('span', {class: 'pkgtile'}, ic('settings', 15)), h('h3', {}, 'Windows settings'), h('span', {class: 'sub'}, `${items.filter(it => st[it.id]).length} of ${items.length} on`),
+      off.length ? h('div', {class: 'r'}, h('button', {class: 'btn sm', onclick: () => { S.sel.devices = new Set([d.id]); runJob([{type: 'setup', items: off.map(it => ({id: it.id}))}], 'Apply recommended settings', 'Setup'); }}, ic('star', 13), `Apply ${off.length} recommended`)) : null),
+    h('div', {class: 'wsgrid'}, items.map(it => h('div', {class: 'ws' + (st[it.id] ? ' on' : ''), title: it.desc}, h('span', {class: 'dot ' + (st[it.id] ? 'ok' : '')}), h('span', {}, it.name), h('span', {class: 'muted'}, st[it.id] ? 'On' : 'Off')))));
 }
 
 function winUpdatePanel(d, opts = {}) {
@@ -1479,7 +1552,10 @@ PAGES.setup = function () {
   const reboot = [...sel.keys()].map(setupItem).filter(it => it && it.reboot === 'yes');
   return h('div', {}, topbar('Windows setup', 'Common settings and Windows features, applied in one go. Nothing changes until you press Apply.'),
     h('div', {class: 'content'}, h('div', {class: 'apps'},
-      h('div', {class: 'stack'}, winUpdatePanel(d), setupPicker(sel, rerender, {kinds: ['tweak', 'feature']})),
+      h('div', {class: 'stack'}, winUpdatePanel(d),
+        h('div', {class: 'row', style: {justifyContent: 'space-between'}}, h('span', {class: 'muted'}, (d.sysinfo || {}).setup_state ? 'Settings below show what is on right now on this PC.' : 'Reading your current Windows settings…'),
+          h('button', {class: 'btn sm', onclick: rescan, disabled: S.sync.busy}, S.sync.busy ? h('span', {class: 'spin'}) : ic('sync', 13), 'Full scan')),
+        setupPicker(sel, rerender, {kinds: ['tweak', 'feature'], state: (d.sysinfo || {}).setup_state})),
       h('div', {class: 'panel selpanel open'},
         h('div', {class: 'ph'}, h('h3', {}, 'To apply'), h('span', {class: 'badge ' + (n ? 'info' : '')}, n), n ? h('button', {class: 'btn sm ghost', style: {marginLeft: 'auto'}, onclick: () => { sel.clear(); render(); }}, 'Clear') : null),
         n === 0 ? h('div', {class: 'pb'}, h('div', {class: 'sec'}, 'Tick the settings you want.'), h('div', {class: 'note', style: {marginTop: '4px'}}, 'Not sure? Press "Recommended" in a group: those are safe for everyone.'))
@@ -1533,6 +1609,33 @@ PAGES.monitoring = function () {
             h('td', {class: 'r mono', style: {color: d.uptime_pct != null && d.uptime_pct < 95 ? 'var(--warn-text)' : ''}}, d.uptime_pct == null ? '—' : d.uptime_pct + '%'),
             h('td', {class: 'muted', style: {whiteSpace: 'nowrap'}}, d.online ? 'now' : ago(d.last_seen))))))), rows.bar),
       h('div', {class: 'note', style: {marginTop: '12px'}}, 'Openite records a device as reachable when its agent checks in. For CPU, memory and disk graphs over time, connect Prometheus and Grafana in Settings.')));
+};
+
+PAGES.security = function () {
+  const r = S.vulns;
+  if (!r) return h('div', {}, topbar('Security', 'Loading…'), h('div', {class: 'content'}, h('div', {class: 'panel skel', style: {height: '240px'}})));
+  const items = r.items, devs = new Set(items.flatMap(x => x.devices.map(d => d.id)));
+  const kev = items.filter(x => x.kev), crit = items.filter(x => x.max >= 9);
+  const fix = x => { const ids = x.devices.filter(d => d.upgradable).map(d => d.id); S.sel.devices = new Set(ids); runJob([{type: 'upgrade', apps: [x.key]}], `Update ${x.name} (security)`, 'Update'); };
+  const list = paged('vulns', items);
+  return h('div', {}, topbar('Security', 'Known vulnerabilities (CVE) in installed app versions, from the National Vulnerability Database'),
+    h('div', {class: 'content'},
+      !r.enabled ? h('div', {class: 'panel empty'}, h('h3', {}, 'Vulnerability checks are off'), h('p', {}, 'Turn them on in Settings.'), h('a', {class: 'btn', href: '#/settings'}, 'Open Settings')) : [
+      r.error ? h('div', {class: 'callout', style: {marginBottom: '16px'}}, ic('alert', 16), h('div', {}, r.error)) : null,
+      h('div', {class: 'stats'},
+        h('div', {class: 'panel stat'}, h('div', {class: 'l'}, h('span', {class: 'ic ' + (kev.length ? 'warn' : 'ok')}, ic('alert', 15)), 'Actively exploited'), h('div', {class: 'v', style: {color: kev.length ? 'var(--bad)' : ''}}, kev.length), h('div', {class: 'd'}, 'app versions on the CISA KEV list')),
+        h('div', {class: 'panel stat'}, h('div', {class: 'l'}, h('span', {class: 'ic ' + (crit.length ? 'warn' : '')}, ic('shield', 15)), 'Critical'), h('div', {class: 'v'}, crit.length), h('div', {class: 'd'}, 'app versions with CVSS 9 or higher')),
+        h('div', {class: 'panel stat'}, h('div', {class: 'l'}, h('span', {class: 'ic'}, ic('server', 15)), 'Devices affected'), h('div', {class: 'v'}, devs.size, h('small', {}, '/ ' + S.devices.length)), h('div', {class: 'd'}, 'with at least one known vulnerability')),
+        h('div', {class: 'panel stat'}, h('div', {class: 'l'}, h('span', {class: 'ic ok'}, ic('arrow-up', 15)), 'Fixable now'), h('div', {class: 'v'}, items.reduce((n, x) => n + x.fixed_by_update, 0)), h('div', {class: 'd'}, 'installs that have an update waiting'))),
+      h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'Vulnerable app versions'), h('span', {class: 'sub'}, r.busy ? 'Updating the CVE data…' : r.last ? 'CVE data refreshed ' + ago(r.last) : 'CVE data is downloaded in the background, once a day per app')),
+        items.length === 0 ? h('div', {class: 'empty'}, h('h3', {}, 'No known vulnerabilities'), h('p', {}, 'in the app versions installed on your devices, as far as NVD knows.'))
+        : [h('div', {}, list.items.map(x => { const open = S.vulnOpen === x.key + x.version;
+            return h('div', {class: 'job'}, h('div', {class: 'jh', onclick: () => { S.vulnOpen = open ? null : x.key + x.version; render(); }},
+                catOf(x.key) ? tile(catOf(x.key), 's') : null, h('div', {class: 'grow'}, h('div', {class: 'row', style: {gap: '8px'}}, h('span', {class: 'name'}, x.name), h('span', {class: 'mono muted'}, x.version), cveChip(x)),
+                  h('div', {class: 'muted', style: {fontSize: '12.5px'}}, `${plural(x.count, 'CVE')} · highest CVSS ${x.max} · on ${plural(x.devices.length, 'device')}` + (x.fixed_by_update ? ` · ${x.fixed_by_update} can update now` : ''))),
+                x.fixed_by_update ? h('button', {class: 'btn sm warn', onclick: e => { e.stopPropagation(); fix(x); }}, ic('arrow-up', 13), `Update ${x.fixed_by_update}`) : null, ic(open ? 'chevron-down' : 'chevron-right', 16)),
+              open ? h('div', {class: 'jb'}, h('div', {class: 'attlist', style: {padding: '0 0 12px', border: 0}}, x.devices.map(d => h('a', {class: 'tag', href: '#/devices/' + d.id}, d.name + (d.upgradable ? ' · update ' + d.available : '')))), cveList(x)) : null); })), list.bar]),
+      h('div', {class: 'note', style: {marginTop: '12px'}}, 'Matched by app and version against NVD. Entries without a clear version range are left out, so treat an empty list as "nothing known", not as proof of safety.')]));
 };
 
 const EV_ICON = {'device.online': 'wifi', 'device.offline': 'alert', 'device.enrolled': 'plus', 'job.done': 'ok', 'job.failed': 'fail', 'metrics.token': 'key'};
