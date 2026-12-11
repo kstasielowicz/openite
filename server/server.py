@@ -34,7 +34,7 @@ META_FIELDS = ("role", "site", "location", "owner", "asset_tag", "status", "purc
 PRESENCE_BUCKET = 300  # reachability is recorded in 5-minute slots
 SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+@/-]{0,127}$")
 SAFE_VERSION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+~:-]{0,63}$")
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 MANAGERS = ("winget", "brew", "apt")
 SESSION_TTL = 30 * 86400
 ENROLL_TTL = 15 * 60
@@ -340,35 +340,79 @@ def name_matches(have, alias):
     return not rest or rest[0].isdigit() or rest[0] in "(.-" or (rest[0] == "v" and len(rest) > 1 and rest[1].isdigit())
 
 
+class InvIndex:
+    """An inventory prepared for many lookups: ids lower-cased once, display names grouped by their first word, so
+    matching the whole catalog against a device costs a few dictionary hits instead of catalog x installed comparisons.
+    Names are bucketed by their first two characters: a match always starts with the whole alias ("Python" ~ "Python3.12")."""
+
+    def __init__(self, inv):
+        self.ids = {key: {str(k).lower(): str(v) for k, v in (inv.get(key) or {}).items()} for key in ("installed", "upgradable", "pinned")}
+        self.names = {}
+        for key in ("installed_names", "upgradable_names", "pinned_names"):
+            by_word = {}
+            for n, v in (inv.get(key) or {}).items():
+                by_word.setdefault(_norm(n)[:2], []).append((n, str(v)))
+            self.names[key] = by_word
+
+    def find_name(self, key, aliases):
+        for al in aliases:
+            for n, v in self.names[key].get(_norm(al)[:2], ()):
+                if name_matches(n, al):
+                    return v
+        return None
+
+
 def app_status(app, manager, inv):
     """Installed / upgradable / held flags plus versions for one catalog app. winget lists apps installed outside winget
     (Vivaldi, ...) under ARP ids with no package id, so besides the id we also match by display name."""
+    ix = inv if isinstance(inv, InvIndex) else InvIndex(inv)
     aliases = [app["name"]] + list(app.get("match", []))
     st = {"installed": False, "upgradable": False, "held": False, "version": "", "available": ""}
     pkg = app.get(manager)
     if pkg:
         low = pkg.lower()
-        for k, v in inv.get("installed", {}).items():
-            if k.lower() == low:
-                st["installed"], st["version"] = True, str(v)
-        for k, v in inv.get("upgradable", {}).items():
-            if k.lower() == low:
-                st["upgradable"], st["available"] = True, str(v)
-        st["held"] = any(k.lower() == low for k in inv.get("pinned", {}))
+        if low in ix.ids["installed"]:
+            st["installed"], st["version"] = True, ix.ids["installed"][low]
+        if low in ix.ids["upgradable"]:
+            st["upgradable"], st["available"] = True, ix.ids["upgradable"][low]
+        st["held"] = low in ix.ids["pinned"]
     if not st["installed"]:
-        for n, v in inv.get("installed_names", {}).items():
-            if any(name_matches(n, al) for al in aliases):
-                st["installed"], st["version"] = True, str(v)
-                break
+        v = ix.find_name("installed_names", aliases)
+        if v is not None:
+            st["installed"], st["version"] = True, v
     if not st["upgradable"]:
-        for n, v in inv.get("upgradable_names", {}).items():
-            if any(name_matches(n, al) for al in aliases):
-                st["upgradable"], st["available"] = True, str(v)
-                break
+        v = ix.find_name("upgradable_names", aliases)
+        if v is not None:
+            st["upgradable"], st["available"] = True, v
     if not st["held"]:
-        st["held"] = any(name_matches(n, al) for n in inv.get("pinned_names", {}) for al in aliases)
+        st["held"] = ix.find_name("pinned_names", aliases) is not None
     st["installed"] = st["installed"] or st["upgradable"]
     return st
+
+
+# Catalog status per device only changes when its inventory (or the catalog) does; devices check in every few seconds
+# with the same inventory, and every open browser tab asks for the device list, so the result is remembered.
+_STATUS_CACHE = {}
+_STATUS_LOCK = threading.Lock()
+
+
+def catalog_status(inventory_text, manager, catalog):
+    fp = (hashlib.sha1((inventory_text or "{}").encode()).hexdigest(), manager, catalog_fingerprint(catalog))
+    with _STATUS_LOCK:
+        hit = _STATUS_CACHE.get(fp)
+    if hit:
+        return hit
+    ix = InvIndex(json.loads(inventory_text or "{}"))
+    status = {key: app_status(app, manager, ix) for key, app in catalog.items()}
+    with _STATUS_LOCK:
+        if len(_STATUS_CACHE) > 20000:
+            _STATUS_CACHE.clear()
+        _STATUS_CACHE[fp] = status
+    return status
+
+
+def catalog_fingerprint(catalog):
+    return hashlib.sha1(json.dumps(catalog, sort_keys=True).encode()).hexdigest()
 
 
 def app_state(app, manager, inv):
@@ -576,10 +620,10 @@ def h_del_app(ctx, body, key):
 def device_view(r, assigns, catalog):
     inv = json.loads(r["inventory"] or "{}")
     mgr = r["manager"]
-    have, outdated, held, versions, available, status = [], [], [], {}, {}, {}
+    have, outdated, held, versions, available = [], [], [], {}, {}
+    status = catalog_status(r["inventory"], mgr, catalog)
     for key, app in catalog.items():
-        st = app_status(app, mgr, inv)
-        status[key] = st
+        st = status[key]
         if st["installed"]:
             have.append(key)
             if st["version"]:
@@ -1059,7 +1103,7 @@ def h_overview(ctx, body):
             "with_updates": sum(1 for v in views if v["outdated"]), "managed": sum(1 for v in views if v["managed"]),
             "by_os": sorted(({"name": k, "count": n} for k, n in by_os.items()), key=lambda x: -x["count"]),
             "pending": [{"key": k, "name": catalog[k]["name"], "count": n} for k, n in top if k in catalog],
-            "attention": attention[:12], "jobs_24h": jobs, "recent_failed": failed, "ram_total_gb": round(ram_mb / 1024)}
+            "attention": attention[:500], "jobs_24h": jobs, "recent_failed": failed, "ram_total_gb": round(ram_mb / 1024)}
 
 
 # ---------------------------------------------------------------- monitoring

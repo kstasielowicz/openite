@@ -427,6 +427,15 @@ class E2E(unittest.TestCase):
         self.assertEqual(self.call("GET", "/api/home")[0], 404)  # no auto-login on the multi-user server
 
 
+    def test_name_matching_index(self):
+        inv = {"installed_names": {"Python3.12 (64-bit)": "3.12", "Visual Studio Code": "1.99", "Pythonista": "1"}, "upgradable_names": {"Git 2.51.0": "2.6"}}
+        st = lambda name, match=(): server.app_status({"name": name, "match": list(match)}, "winget", inv)
+        self.assertTrue(st("Python")["installed"])
+        self.assertEqual(st("Visual Studio Code")["version"], "1.99")
+        self.assertFalse(st("Pythonist")["installed"])  # a different word, not a version suffix
+        self.assertTrue(st("Git")["upgradable"])
+        self.assertFalse(st("VLC")["installed"])
+
     def test_setup_actions_in_jobs_and_profiles(self):
         tok = self.register("setup@b.co")
         a, d = self.enroll(tok, "win-1")

@@ -96,6 +96,8 @@ A reusable key doesn't expire. Treat it like a password.
 
 > **Scripts are remote code execution** on every device they run on. Only add scripts you trust, keep the server private, and use tags + staged rollouts.
 
+**Large fleets.** The Devices list has quick views (All, Online, Offline, Need updates), sortable columns, 50 devices per page, and *select all matching* for bulk actions. Monitoring lists problems first. *Needs attention* on the Overview groups devices by problem, and the **Sites** table shows each site's online count and pending updates. Press **Ctrl+K** anywhere to jump to a device (by name, IP, serial, owner or asset tag), an app, a profile or a page.
+
 ## 3b. Device pages and settings
 
 Click any device for its own page:

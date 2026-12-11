@@ -9,7 +9,7 @@
 :root{
   color-scheme:light;
   --bg:#f5f6f8;--panel:#fff;--panel2:#fafbfc;--hover:#f0f1f4;--line:#e3e5ea;--line2:#eceef2;--side:#fbfbfc;
-  --text:#101218;--text2:#475063;--text3:#7a8394;
+  --text:#101218;--text2:#414a5c;--text3:#5f6878;
   --accent:#4f46e5;--accent2:#7c3aed;--accent-weak:#eef0fe;--accent-text:#4338ca;--accent-ring:rgba(79,70,229,.28);
   --ok:#16a34a;--ok-weak:#e8f7ee;--ok-text:#15803d;--warn:#d97706;--warn-weak:#fef4e2;--warn-text:#a35a00;--bad:#dc2626;--bad-weak:#fdecec;
   --sh1:0 1px 2px rgba(16,24,40,.05);--sh2:0 1px 3px rgba(16,24,40,.06),0 6px 16px -6px rgba(16,24,40,.08);
@@ -22,7 +22,7 @@
 [data-theme=dark]{
   color-scheme:dark;
   --bg:#0a0b0e;--panel:#111318;--panel2:#14161c;--hover:#1a1d24;--line:#23262e;--line2:#1b1e25;--side:#0d0e12;
-  --text:#eceef2;--text2:#a5adba;--text3:#737c8c;
+  --text:#eceef2;--text2:#aeb6c3;--text3:#8a93a3;
   --accent:#7c7cf8;--accent2:#a78bfa;--accent-weak:#1a1b36;--accent-text:#b4b5ff;--accent-ring:rgba(124,124,248,.35);
   --ok:#3ccf7a;--ok-weak:#0f2418;--ok-text:#5ee08f;--warn:#f5b041;--warn-weak:#2a2010;--warn-text:#f7c56b;--bad:#ff6b6b;--bad-weak:#2c1515;
   --sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 1px 2px rgba(0,0,0,.4),0 8px 20px -8px rgba(0,0,0,.6);
@@ -41,6 +41,14 @@ code,.mono{font-family:var(--mono);font-size:12.5px}
 .ic{display:inline-flex;vertical-align:middle;flex:none}.ic svg{display:block}
 input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;margin:0;cursor:pointer;flex:none}
 .hidden{display:none!important}
+.attrow{all:unset;box-sizing:border-box;display:flex;width:100%;align-items:center;gap:12px;padding:11px 18px;border-bottom:1px solid var(--line2);cursor:pointer}.attrow:hover{background:var(--panel2)}.attrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.attlist{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px 14px 38px;border-bottom:1px solid var(--line2)}.attlist .tag{text-decoration:none}.attlist .tag:hover{background:var(--accent-weak);color:var(--accent-text)}
+.rowlink{color:inherit;text-decoration:none}.rowlink:hover{text-decoration:underline}
+.kbd{font:11px var(--mono);color:var(--text3);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--panel2)}
+.skip{position:fixed;left:12px;top:-60px;z-index:100;padding:10px 14px;border-radius:var(--rs);background:var(--accent);color:#fff;font-weight:600;text-decoration:none;transition:top .15s}
+.skip:focus{top:12px}
+main:focus{outline:none}
+.tbl tbody tr[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .muted{color:var(--text3)}.sec{color:var(--text2)}
 
 /* ================================================================== layout */
@@ -147,6 +155,19 @@ main{min-width:0;background:var(--bg)}
 .tbl .acts{opacity:0;transition:opacity .12s}.tbl tr:hover .acts,.tbl tr:focus-within .acts{opacity:1}
 .name{font-weight:600}
 .tbl-wrap{overflow:auto}
+.thsort{all:unset;display:inline-flex;align-items:center;gap:4px;cursor:pointer;border-radius:5px;padding:2px 4px;margin:-2px -4px}
+.thsort .ic{opacity:0;transition:opacity .12s,transform .12s}.thsort:hover .ic{opacity:.5}.thsort.on{color:var(--text)}.thsort.on .ic{opacity:1}
+th[aria-sort=ascending] .thsort .ic{transform:rotate(180deg)}
+.thsort:focus-visible{outline:2px solid var(--accent)}
+.pager{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:12px 16px;border-top:1px solid var(--line2);flex-wrap:wrap}
+.pager .muted:first-child{margin-right:auto}
+.cmdk{position:fixed;inset:0;z-index:90;background:var(--scrim);backdrop-filter:blur(2px);display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px}
+.cmdk .box{width:640px;max-width:100%;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--pop);overflow:hidden;animation:pop .14s ease-out}
+.cmdk .in{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line2)}.cmdk .in input{flex:1;border:0;outline:0;background:none;font-size:16px}
+.cmdk .res{max-height:52vh;overflow-y:auto;padding:6px}
+.cmdk .it{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:9px;cursor:pointer}.cmdk .it.on{background:var(--accent-weak)}
+.cmdk .it .k{margin-left:auto;font-size:12px;color:var(--text3)}
+.cmdk .grp{padding:10px 10px 4px;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--text3)}
 .list-row{display:flex;align-items:center;gap:12px;padding:11px 18px;border-bottom:1px solid var(--line2)}
 .list-row:last-child{border-bottom:0}
 .vchg{display:inline-flex;align-items:center;gap:6px;font:12px var(--mono);white-space:nowrap}.vchg .from{color:var(--text3)}.vchg .to{color:var(--warn-text);font-weight:600}
@@ -335,7 +356,9 @@ main{min-width:0;background:var(--bg)}
 @media(max-width:860px){
   .app{grid-template-columns:minmax(0,1fr)}
   .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}
-  .brand{padding:2px 8px}.nav{flex-direction:row;flex-wrap:wrap}.nav h6{display:none}.nav a.on::before{display:none}.side-foot{margin:0 0 0 auto;border:0;padding:0;flex-direction:row}
+  .brand{padding:2px 8px}.nav{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;order:3;flex:1 1 100%;scrollbar-width:none;margin:4px -12px 0;padding:0 12px}.nav::-webkit-scrollbar{display:none}.nav a{flex:none;white-space:nowrap}
+  .devtbl th:nth-child(5),.devtbl td:nth-child(5),.devtbl th:nth-child(6),.devtbl td:nth-child(6),.devtbl th:nth-child(8),.devtbl td:nth-child(8){display:none}
+  .tbl td,.tbl th{padding-left:10px;padding-right:10px}.nav h6{display:none}.nav a.on::before{display:none}.side-foot{margin:0 0 0 auto;border:0;padding:0;flex-direction:row}
   .syncchip .meta small{display:none}
   .top,.content{padding-left:16px;padding-right:16px}.top{flex-wrap:wrap;align-items:flex-start}.top .actions{margin-left:0}
   .grid2,.formgrid{grid-template-columns:1fr}.kv{grid-template-columns:110px 1fr}.search,.search .input{width:100%}
@@ -357,7 +380,7 @@ main{min-width:0;background:var(--bg)}
   </div></div>
 </div>
 <div id="overlay"></div>
-<div class="toasts" id="toasts"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
 <script>
 /*ICONS-START*/const ICONS = {"activity":"<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\" />","alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /> <path d=\"M12 9v4\" /> <path d=\"M12 17h.01\" />","apps":"<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" />","arrow-right":"<path d=\"M5 12h14\" /> <path d=\"m12 5 7 7-7 7\" />","arrow-up":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16 12-4-4-4 4\" /> <path d=\"M12 16V8\" />","board":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M11 9h4a2 2 0 0 0 2-2V3\" /> <circle cx=\"9\" cy=\"9\" r=\"2\" /> <path d=\"M7 21v-4a2 2 0 0 1 2-2h4\" /> <circle cx=\"15\" cy=\"15\" r=\"2\" />","bolt":"<path d=\"M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z\" /> <circle cx=\"12\" cy=\"12\" r=\"4\" />","book":"<path d=\"M12 7v14\" /> <path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\" />","box":"<path d=\"m16 16 2 2 4-4\" /> <path d=\"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14\" /> <path d=\"m7.5 4.27 9 5.15\" /> <polyline points=\"3.29 7 12 12 20.71 7\" /> <line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"12\" />","calendar":"<path d=\"M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5\" /> <path d=\"M16 2v4\" /> <path d=\"M8 2v4\" /> <path d=\"M3 10h5\" /> <path d=\"M17.5 17.5 16 16.3V14\" /> <circle cx=\"16\" cy=\"16\" r=\"6\" />","check":"<path d=\"M20 6 9 17l-5-5\" />","chevron-down":"<path d=\"m6 9 6 6 6-6\" />","chevron-left":"<path d=\"m15 18-6-6 6-6\" />","chevron-right":"<path d=\"m9 18 6-6-6-6\" />","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <polyline points=\"12 6 12 12 16 14\" />","cloud":"<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\" />","code":"<path d=\"m18 16 4-4-4-4\" /> <path d=\"m6 8-4 4 4 4\" /> <path d=\"m14.5 4-5 16\" />","copy":"<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\" /> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" />","cpu":"<rect width=\"16\" height=\"16\" x=\"4\" y=\"4\" rx=\"2\" /> <rect width=\"6\" height=\"6\" x=\"9\" y=\"9\" rx=\"1\" /> <path d=\"M15 2v2\" /> <path d=\"M15 20v2\" /> <path d=\"M2 15h2\" /> <path d=\"M2 9h2\" /> <path d=\"M20 15h2\" /> <path d=\"M20 9h2\" /> <path d=\"M9 2v2\" /> <path d=\"M9 20v2\" />","disk":"<line x1=\"22\" x2=\"2\" y1=\"12\" y2=\"12\" /> <path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\" /> <line x1=\"6\" x2=\"6.01\" y1=\"16\" y2=\"16\" /> <line x1=\"10\" x2=\"10.01\" y1=\"16\" y2=\"16\" />","download":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /> <polyline points=\"7 10 12 15 17 10\" /> <line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\" />","edit":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />","external":"<path d=\"M15 3h6v6\" /> <path d=\"M10 14 21 3\" /> <path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\" />","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />","fail":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m15 9-6 6\" /> <path d=\"m9 9 6 6\" />","filter":"<path d=\"M3 6h18\" /> <path d=\"M7 12h10\" /> <path d=\"M10 18h4\" />","gamepad":"<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\" /> <line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\" /> <line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\" /> <line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\" /> <path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z\" />","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" /> <path d=\"M2 12h20\" />","help":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\" /> <path d=\"M12 17h.01\" />","history":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" /> <path d=\"M12 7v5l4 2\" />","home":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" /> <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />","info":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 16v-4\" /> <path d=\"M12 8h.01\" />","key":"<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\" /> <circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />","laptop":"<path d=\"M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16\" />","layers":"<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\" /> <path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\" /> <path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\" />","list":"<path d=\"m3 17 2 2 4-4\" /> <path d=\"m3 7 2 2 4-4\" /> <path d=\"M13 6h8\" /> <path d=\"M13 12h8\" /> <path d=\"M13 18h8\" />","loader":"<path d=\"M21 12a9 9 0 1 1-6.219-8.56\" />","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />","log":"<path d=\"M15 12h-5\" /> <path d=\"M15 8h-5\" /> <path d=\"M19 17V5a2 2 0 0 0-2-2H4\" /> <path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\" />","logout":"<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\" /> <polyline points=\"16 17 21 12 16 7\" /> <line x1=\"21\" x2=\"9\" y1=\"12\" y2=\"12\" />","memory":"<path d=\"M6 19v-3\" /> <path d=\"M10 19v-3\" /> <path d=\"M14 19v-3\" /> <path d=\"M18 19v-3\" /> <path d=\"M8 11V9\" /> <path d=\"M16 11V9\" /> <path d=\"M12 11V9\" /> <path d=\"M2 15h20\" /> <path d=\"M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1.1a2 2 0 0 0 0 3.837V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5.1a2 2 0 0 0 0-3.837Z\" />","menu":"<line x1=\"4\" x2=\"20\" y1=\"12\" y2=\"12\" /> <line x1=\"4\" x2=\"20\" y1=\"6\" y2=\"6\" /> <line x1=\"4\" x2=\"20\" y1=\"18\" y2=\"18\" />","minus":"<path d=\"M5 12h14\" />","monitor":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\" /> <line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\" /> <line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\" />","moon":"<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\" />","more":"<circle cx=\"12\" cy=\"12\" r=\"1\" /> <circle cx=\"19\" cy=\"12\" r=\"1\" /> <circle cx=\"5\" cy=\"12\" r=\"1\" />","network":"<rect x=\"16\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\" /> <rect x=\"2\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\" /> <rect x=\"9\" y=\"2\" width=\"6\" height=\"6\" rx=\"1\" /> <path d=\"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3\" /> <path d=\"M12 12V8\" />","ok":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m9 12 2 2 4-4\" />","overview":"<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\" /> <rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\" />","package":"<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\" /> <path d=\"M12 22V12\" /> <path d=\"m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7\" /> <path d=\"m7.5 4.27 9 5.15\" />","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\" /> <circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\" /> <circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" /> <circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\" /> <path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\" />","panel":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M15 3v18\" /> <path d=\"m10 15-3-3 3-3\" />","pause":"<rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\" /> <rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\" />","play":"<polygon points=\"6 3 20 12 6 21 6 3\" />","plus":"<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />","puzzle":"<path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\" />","retry":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" />","rocket":"<path d=\"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z\" /> <path d=\"m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z\" /> <path d=\"M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0\" /> <path d=\"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5\" />","search":"<circle cx=\"11\" cy=\"11\" r=\"8\" /> <path d=\"m21 21-4.3-4.3\" />","server":"<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\" /> <rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\" /> <line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\" /> <line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\" />","settings":"<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />","shield":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"m9 12 2 2 4-4\" />","shield-ok":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"m9 12 2 2 4-4\" />","star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\" />","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\" /> <path d=\"M12 2v2\" /> <path d=\"M12 20v2\" /> <path d=\"m4.93 4.93 1.41 1.41\" /> <path d=\"m17.66 17.66 1.41 1.41\" /> <path d=\"M2 12h2\" /> <path d=\"M20 12h2\" /> <path d=\"m6.34 17.66-1.41 1.41\" /> <path d=\"m19.07 4.93-1.41 1.41\" />","sync":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /> <path d=\"M21 3v5h-5\" /> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /> <path d=\"M8 16H3v5\" />","tag":"<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\" /> <circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />","terminal":"<path d=\"m7 11 2-2-2-2\" /> <path d=\"M11 13h4\" /> <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\" />","trash":"<path d=\"M3 6h18\" /> <path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\" /> <path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\" /> <line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\" /> <line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\" />","undo":"<path d=\"M9 14 4 9l5-5\" /> <path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\" />","uptime":"<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" /> <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" /> <circle cx=\"12\" cy=\"14\" r=\"8\" />","user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /> <circle cx=\"12\" cy=\"7\" r=\"4\" />","wifi":"<path d=\"M12 20h.01\" /> <path d=\"M2 8.82a15 15 0 0 1 20 0\" /> <path d=\"M5 12.859a10 10 0 0 1 14 0\" /> <path d=\"M8.5 16.429a5 5 0 0 1 7 0\" />","wrench":"<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\" />","x":"<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />","zap":"<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\" />"};/*ICONS-END*/
@@ -380,6 +403,8 @@ function h(tag, attrs, ...kids) {   // text is always a text node: no HTML injec
     else e.setAttribute(k, v);
   }
   for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  if ((tag === 'button' || tag === 'a') && attrs && attrs.title && !attrs['aria-label'] && !e.textContent.trim()) e.setAttribute('aria-label', attrs.title);
+  if (tag === 'tr' && attrs && attrs.onclick) { e.tabIndex = 0; e.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target === e) attrs.onclick(ev); }); }
   return e;
 }
 function ic(name, size = 16) {     // ICONS holds trusted, build-time markup (Lucide)
@@ -402,7 +427,7 @@ const S = {
   icons: new Set(), devices: [], catalog: [], packs: [], jobs: [], profiles: [], scripts: [], assignments: [], schedules: [], audit: [], overview: null, settings: null,
   sync: {ready: false, busy: false, steps: []}, welcome: null,
   sel: {apps: new Map(), devices: new Set()}, q: '', cat: 'all', tab: 'all', rollout: true, openJob: null, jobFilter: 'all',
-  drawer: null, versions: {}, hw: null, theme: LS.get('theme') || 'system', devQ: '', devTag: '', autoSel: false, setup: [], monitor: null, events: [], monRange: '24h', evLevel: '', setupSel: new Map(), devSite: '', devStatus: '', hideInst: LS.get('hideInst') === '1', pkgQ: '', pkgF: 'all',
+  drawer: null, versions: {}, hw: null, theme: LS.get('theme') || 'system', devQ: '', devTag: '', autoSel: false, setup: [], monitor: null, events: [], monRange: '24h', evLevel: '', setupSel: new Map(), devSite: '', devStatus: '', devView: 'all', hideInst: LS.get('hideInst') === '1', pkgQ: '', pkgF: 'all',
 };
 const routeOf = () => { const [page, id] = location.hash.replace(/^#\/?/, '').split('/'); if (page === 'devices' && id) return {page: 'device', id}; if (page === 'profiles' && id) return {page: 'profile', id};
   return {page: page || (S.lite ? 'apps' : 'overview'), id}; };
@@ -425,26 +450,35 @@ function cycleTheme() { S.theme = {system: 'light', light: 'dark', dark: 'system
 
 // ---------- toasts
 function toast(msg, kind, action) {
-  const t = h('div', {class: 'toast' + (kind === 'error' ? ' err' : '')}, ic(kind === 'error' ? 'alert' : 'ok', 16), h('span', {}, msg),
+  const t = h('div', {class: 'toast' + (kind === 'error' ? ' err' : ''), role: kind === 'error' ? 'alert' : null}, ic(kind === 'error' ? 'alert' : 'ok', 16), h('span', {}, msg),
     action && h('a', {href: action.href, onclick: () => t.remove()}, action.label));
   document.getElementById('toasts').append(t);
   setTimeout(() => t.remove(), kind === 'error' ? 7000 : 4200);
 }
 
 // ---------- modal / confirm / prompt (imperative, independent of page re-renders)
+function trapFocus(e, box) {   // Tab and Shift+Tab cycle inside an open dialog
+  if (e.key !== 'Tab') return;
+  const f = [...box.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex="0"]')].filter(x => x.offsetParent !== null);
+  if (!f.length) return;
+  if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+}
+let modalSeq = 0;
 function openModal({title, width = 480, body, footer}) {
-  const close = () => { wrap.remove(); scrim.remove(); document.removeEventListener('keydown', onKey); };
-  const onKey = e => { if (e.key === 'Escape') close(); };
+  const back = document.activeElement, hid = 'mh' + (++modalSeq);
+  const close = () => { wrap.remove(); scrim.remove(); document.removeEventListener('keydown', onKey); if (back && back.isConnected) back.focus(); };
+  const onKey = e => { if (e.key === 'Escape') close(); else trapFocus(e, wrap); };
   const scrim = h('div', {class: 'scrim', onclick: close});
   const mb = h('div', {class: 'mb'}), mf = h('div', {class: 'mf'});
   const wrap = h('div', {class: 'modal-wrap', onmousedown: e => { if (e.target === wrap) close(); }},
-    h('div', {class: 'modal', style: {width: width + 'px'}, role: 'dialog', 'aria-modal': 'true'},
-      h('div', {class: 'mh'}, h('h2', {}, title), h('button', {class: 'btn icon ghost sm', onclick: close, 'aria-label': 'Close'}, ic('x', 16))), mb, footer === false ? null : mf));
+    h('div', {class: 'modal', style: {width: width + 'px'}, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': hid},
+      h('div', {class: 'mh'}, h('h2', {id: hid}, title), h('button', {class: 'btn icon ghost sm', onclick: close, 'aria-label': 'Close'}, ic('x', 16))), mb, footer === false ? null : mf));
   document.getElementById('overlay').append(scrim, wrap);
   document.addEventListener('keydown', onKey);
   const api_ = {close, mb, mf};
   body && body(api_);
-  setTimeout(() => (mb.querySelector('input,select,textarea') || {focus() {}}).focus(), 30);
+  setTimeout(() => (mb.querySelector('input,select,textarea') || wrap.querySelector('.mf .btn.primary') || wrap.querySelector('button')).focus(), 30);
   return api_;
 }
 function confirmDialog(title, text, okLabel = 'Confirm', danger = false) {
@@ -466,6 +500,29 @@ function promptDialog(title, label, value = '', hint = '') {
 }
 const copyText = async t => { try { await navigator.clipboard.writeText(t); toast('Copied to clipboard'); } catch { toast('Copy failed; select the text instead', 'error'); } };
 function codeBox(text) { return h('div', {class: 'codebox'}, text, h('button', {class: 'btn icon sm ghost', title: 'Copy', onclick: () => copyText(text)}, ic('copy', 14))); }
+
+// ---------- tables that stay fast and readable from 3 devices to 3000: sortable headers, pagination
+const PAGE_SIZE = 50;
+S.sort = {}; S.pg = {};
+function sortTh(table, key, label, cls) {
+  const st = S.sort[table] || {}, on = st.key === key;
+  return h('th', {class: cls || null, 'aria-sort': on ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'},
+    h('button', {class: 'thsort' + (on ? ' on' : ''), onclick: () => { S.sort[table] = {key, dir: on ? -st.dir : 1}; S.pg[table] = 0; render(); }}, label, ic(on && st.dir < 0 ? 'chevron-down' : 'chevron-down', 12)));
+}
+function sorted(table, list, getters) {
+  const st = S.sort[table]; if (!st || !getters[st.key]) return list;
+  const g = getters[st.key];
+  return [...list].sort((a, b) => { const x = g(a), y = g(b); return (x < y ? -1 : x > y ? 1 : 0) * st.dir; });
+}
+function paged(table, list) {
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE)), p = Math.min(S.pg[table] || 0, pages - 1);
+  const items = list.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE);
+  const bar = pages <= 1 ? null : h('div', {class: 'pager'}, h('span', {class: 'muted'}, `${p * PAGE_SIZE + 1}–${p * PAGE_SIZE + items.length} of ${list.length}`),
+    h('button', {class: 'btn sm', disabled: p === 0, onclick: () => { S.pg[table] = p - 1; render(); window.scrollTo(0, 0); }}, ic('chevron-left', 14), 'Previous'),
+    h('span', {class: 'muted'}, `Page ${p + 1} of ${pages}`),
+    h('button', {class: 'btn sm', disabled: p >= pages - 1, onclick: () => { S.pg[table] = p + 1; render(); window.scrollTo(0, 0); }}, 'Next', ic('chevron-right', 14)));
+  return {items, bar};
+}
 
 // ---------- small components
 const badge = (text, tone = '') => h('span', {class: 'badge ' + tone}, text);
@@ -536,7 +593,7 @@ async function load() {
   if (!S.lite && r === 'events') want.push('events');
   const PATH = {monitor: 'monitor?range=' + S.monRange, events: 'event-log' + (S.evLevel ? '?level=' + S.evLevel : '')};
   const res = await Promise.all(want.map(p => api('GET', '/api/' + (PATH[p] || p))));
-  want.forEach((p, i) => S[p] = res[i]);
+  want.forEach((p, i) => { if (p === 'events' && S.evKeep && S.events.length > res[i].length) { const ids = new Set(S.events.map(e => e.id)); S.events = res[i].filter(e => !ids.has(e.id)).concat(S.events); } else S[p] = res[i]; });
   S.sel.devices = new Set([...S.sel.devices].filter(id => S.devices.some(d => d.id === id)));
   if (!S.autoSel && S.devices.length === 1) { S.sel.devices.add(S.devices[0].id); S.autoSel = true; }
   if (S.lite) { S.sync = await api('GET', '/api/sync'); if (!S.hw) api('GET', '/api/hardware').then(x => { S.hw = x; render(); }).catch(() => {}); }
@@ -625,7 +682,7 @@ function sidebar(page) {
   const syncing = S.lite && S.sync.busy;
   return h('aside', {class: 'side'},
     h('a', {class: 'brand', href: '#/'}, h('span', {class: 'logo'}, logoMark(17)), 'Openite', h('small', {}, S.version ? 'v' + S.version : '')),
-    h('nav', {class: 'nav'}, navModel().map(g => [g.title && h('h6', {}, g.title),
+    h('nav', {class: 'nav', 'aria-label': 'Main'}, navModel().map(g => [g.title && h('h6', {}, g.title),
       g.items.map(i => h('a', {href: '#/' + i.id, class: page === i.id || (page === 'device' && i.id === 'devices') || (page === 'profile' && i.id === 'profiles') ? 'on' : ''}, ic(i.icon, 17), i.label, i.n ? h('span', {class: 'n ' + (i.tone || ''), title: i.hint || null}, i.n) : null))])),
     h('div', {class: 'side-foot'},
       S.lite && h('div', {class: 'syncchip'}, syncing ? h('span', {class: 'spin'}) : h('span', {class: 'live', style: S.live ? null : {background: 'var(--text3)', boxShadow: 'none'}}),
@@ -634,6 +691,7 @@ function sidebar(page) {
       h('div', {class: 'row', style: {gap: '4px', justifyContent: 'space-between', flexWrap: 'nowrap'}},
         !S.lite ? h('div', {class: 'acct'}, h('span', {class: 'live', style: {width: '7px', height: '7px', borderRadius: '50%', flex: 'none', background: S.live ? 'var(--ok)' : 'var(--text3)'}, title: S.live ? 'Live updates on' : 'Reconnecting…'}), h('span', {title: S.email}, S.email || '')) : h('span'),
         h('div', {class: 'row', style: {gap: '2px', flexWrap: 'nowrap'}},
+          h('button', {class: 'btn ghost icon sm', title: 'Search everything (Ctrl+K)', onclick: commandPalette}, ic('search', 15)),
           S.lite && h('button', {class: 'btn ghost icon sm', title: 'Welcome tour', onclick: () => startWelcome()}, ic('help', 15)),
           h('button', {class: 'btn ghost icon sm', title: 'Theme: ' + S.theme, onclick: cycleTheme}, ic(S.theme === 'dark' ? 'moon' : S.theme === 'light' ? 'sun' : 'monitor', 15)),
           !S.lite && h('button', {class: 'btn ghost icon sm', title: 'Sign out', onclick: signOut}, ic('logout', 15))))));
@@ -666,18 +724,61 @@ function render() {
   if (!okPages.includes(page)) page = S.lite ? 'apps' : 'overview';
   let view;
   try { view = PAGES[page](); } catch (e) { console.error(e); view = h('div', {class: 'content'}, h('div', {class: 'panel empty'}, h('h3', {}, 'Something went wrong'), h('p', {}, String(e.message)))); }
-  root.replaceChildren(h('div', {class: 'app'}, sidebar(page), h('main', {}, view)));
+  root.replaceChildren(h('a', {class: 'skip', href: '#main', onclick: e => { e.preventDefault(); document.getElementById('main').focus(); }}, 'Skip to content'),
+    h('div', {class: 'app'}, sidebar(page), h('main', {id: 'main', tabindex: -1}, view)));
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
+  const cur = document.querySelector('.nav a.on'); if (cur) cur.setAttribute('aria-current', 'page');
   renderDrawer();
   renderWelcome();
   window.scrollTo(0, scroll);
   document.querySelectorAll('.log[data-follow]').forEach(l => { l.scrollTop = l.scrollHeight; });   // running jobs scroll with their output
   if (fk) { const el = document.querySelector(`[data-fk="${fk}"]`); if (el) { el.focus(); try { el.setSelectionRange(...caret); } catch {} } }
 }
+// Jump anywhere: devices (by name, IP, serial, owner), apps, profiles and pages.
+function commandPalette() {
+  if (document.querySelector('.cmdk')) return;
+  const back = document.activeElement;
+  const pages = navModel().flatMap(g => g.items).filter(Boolean).map(i => ({kind: 'Pages', label: i.label, icon: i.icon, go: () => go(i.id)}));
+  const devs = S.lite ? [] : S.devices.map(d => ({kind: 'Devices', label: d.name, icon: d.online ? 'wifi' : 'server', hint: [(d.meta || {}).site, ((d.sysinfo || {}).ips || [])[0]].filter(Boolean).join(' · '),
+    text: [d.name, (d.meta || {}).role, (d.meta || {}).site, (d.meta || {}).owner, (d.meta || {}).asset_tag, (d.sysinfo || {}).serial, ...((d.sysinfo || {}).ips || [])].join(' '), go: () => go('devices/' + d.id)}));
+  const apps = S.catalog.map(a => ({kind: 'Apps', label: a.name, app: a, hint: a.category, text: a.name + ' ' + a.key, go: () => { go('apps'); S.drawer = a.key; setTimeout(render, 50); }}));
+  const profs = S.lite ? [] : S.profiles.map(p => ({kind: 'Profiles', label: p.name, icon: 'layers', go: () => go('profiles/' + p.id)}));
+  const all = [...pages, ...devs, ...profs, ...apps];
+  let idx = 0, hits = [];
+  const input = h('input', {placeholder: S.lite ? 'Jump to an app or page…' : 'Jump to a device, app, profile or page…', 'aria-label': 'Search everything', 'aria-controls': 'cmdk-res', autocomplete: 'off'});
+  const res = h('div', {class: 'res', id: 'cmdk-res', role: 'listbox'});
+  const close = () => { wrap.remove(); if (back && back.isConnected) back.focus(); };
+  const pick = it => { close(); it.go(); };
+  const draw = () => {
+    const q = input.value.trim().toLowerCase();
+    hits = (q ? all.filter(it => (it.text || it.label).toLowerCase().includes(q)) : pages).slice(0, 40);
+    idx = Math.min(idx, Math.max(0, hits.length - 1));
+    let last = '';
+    res.replaceChildren(...(hits.length ? hits.flatMap((it, i) => { const head = it.kind !== last ? h('div', {class: 'grp'}, it.kind) : null; last = it.kind;
+      return [head, h('div', {class: 'it' + (i === idx ? ' on' : ''), role: 'option', 'aria-selected': i === idx, onclick: () => pick(it), onmousemove: () => { if (idx !== i) { idx = i; draw(); } }},
+        it.app ? tile(it.app, 's') : h('span', {class: 'pkgtile'}, ic(it.icon || 'arrow-right', 14)), h('span', {class: 'name'}, it.label), it.hint ? h('span', {class: 'k'}, it.hint) : null)].filter(Boolean); })
+      : [h('div', {class: 'empty', style: {padding: '28px'}}, 'Nothing found.')]));
+    const on = res.querySelector('.it.on'); if (on) on.scrollIntoView({block: 'nearest'});
+  };
+  input.addEventListener('input', () => { idx = 0; draw(); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); idx = Math.min(idx + 1, hits.length - 1); draw(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); idx = Math.max(idx - 1, 0); draw(); }
+    else if (e.key === 'Enter' && hits[idx]) { e.preventDefault(); pick(hits[idx]); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  const wrap = h('div', {class: 'cmdk', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Search everything', onmousedown: e => { if (e.target === wrap) close(); }},
+    h('div', {class: 'box'}, h('div', {class: 'in'}, ic('search', 17), input, h('kbd', {class: 'kbd'}, 'Esc')), res));
+  document.body.append(wrap); draw(); input.focus();
+}
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.ready && (S.token || S.lite)) { e.preventDefault(); commandPalette(); } });
+
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(true); });
 addEventListener('hashchange', async () => { S.drawer = null; try { await load(); } catch {} render(); window.scrollTo(0, 0); });
 addEventListener('keydown', e => {
   if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('#overlay .modal') && !S.welcome) { const s = document.querySelector('[data-fk="search"]'); if (s) { e.preventDefault(); s.focus(); } }
-  if (e.key === 'Escape' && S.drawer && !document.querySelector('#overlay .modal')) { S.drawer = null; render(); }
+  if (e.key === 'Escape' && S.drawer && !document.querySelector('#overlay .modal')) { S.drawer = null; render(); if (S.drawerBack && S.drawerBack.isConnected) S.drawerBack.focus(); }
+  const dr = document.querySelector('#overlay .drawer'); if (dr && !document.querySelector('#overlay .modal')) trapFocus(e, dr);
 });
 </script>
 <script>
@@ -798,10 +899,11 @@ async function loadVersions(key) {
 }
 function renderDrawer() {
   document.querySelectorAll('#overlay .drawer, #overlay .scrim.d').forEach(e => e.remove());
-  if (!S.drawer) return;
+  if (!S.drawer) { S.drawerFor = null; return; }
   const a = catOf(S.drawer); if (!a) return;
   const devs = targets(), vinfo = S.versions[a.key] || null, cur = S.sel.apps.get(a.key);
   const close = () => { S.drawer = null; render(); };
+  if (S.drawerFor !== a.key) { S.drawerFor = a.key; S.drawerBack = document.activeElement; setTimeout(() => { const b = document.querySelector('#overlay .drawer .dh button'); if (b) b.focus(); }, 30); }
   const vin = h('input', {class: 'input', list: 'vers', placeholder: 'latest', value: cur ? cur.version : '', 'data-fk': 'ver', style: {fontFamily: 'var(--mono)'}});
   const setVer = () => { const v = vin.value.trim(); if (v && !/^[A-Za-z0-9][A-Za-z0-9._+~:-]{0,63}$/.test(v)) { toast('That is not a valid version', 'error'); return; } S.sel.apps.set(a.key, {version: v}); toast(v ? `${a.name} ${v} added to your selection` : `${a.name} added to your selection`); close(); };
   const ids = ['winget', 'brew', 'apt'].filter(m => a[m]);
@@ -963,6 +1065,37 @@ function packagesPanel(d) {
       list.length > 400 ? h('div', {class: 'note', style: {padding: '12px 18px'}}, `Showing 400 of ${list.length}. Search to narrow it down.`) : null));
 }
 
+// "Needs attention", grouped by problem: 40 machines low on disk is one line with 40 names, not 40 lines.
+function attentionGroups(items) {
+  const groups = new Map();
+  for (const a of items) { const k = a.reason.replace(/\s*\(.*$/, '').replace(/:.*$/, ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(a); }
+  S.attOpen = S.attOpen || {};
+  return h('div', {}, [...groups].map(([k, list]) => { const open = S.attOpen[k] || list.length === 1;
+    return h('div', {class: 'attg'},
+      h('button', {class: 'list-row attrow', 'aria-expanded': open, onclick: () => { if (list.length === 1) { go('devices/' + list[0].id); return; } S.attOpen[k] = !open; render(); }},
+        dotEl('warn'), h('div', {class: 'grow', style: {textAlign: 'left'}}, h('div', {class: 'name'}, k[0].toUpperCase() + k.slice(1)),
+          h('div', {class: 'muted', style: {fontSize: '12.5px'}}, list.length === 1 ? list[0].name + ' · ' + list[0].reason : list.slice(0, 4).map(a => a.name).join(', ') + (list.length > 4 ? ` and ${list.length - 4} more` : ''))),
+        list.length > 1 ? badge(plural(list.length, 'device'), 'warn') : null, ic(list.length === 1 ? 'chevron-right' : open ? 'chevron-down' : 'chevron-right', 15)),
+      open && list.length > 1 ? h('div', {class: 'attlist'}, list.slice(0, 60).map(a => h('a', {class: 'tag', href: '#/devices/' + a.id, title: a.reason}, a.name)),
+        list.length > 60 ? h('span', {class: 'muted'}, `+${list.length - 60} more`) : null) : null); }));
+}
+
+// Per-site health, for anyone running more than one office, rack or home: where are machines down or behind on updates.
+function sitesPanel() {
+  const by = new Map();
+  for (const d of S.devices) { const k = (d.meta || {}).site || 'No site'; if (!by.has(k)) by.set(k, []); by.get(k).push(d); }
+  if (by.size < 2 && by.has('No site')) return null;
+  const rows = [...by].sort((a, b) => (a[0] === 'No site') - (b[0] === 'No site') || a[0].localeCompare(b[0]));
+  return h('div', {class: 'panel', style: {marginTop: '16px'}}, h('div', {class: 'ph'}, h('h3', {}, 'Sites'), h('span', {class: 'sub'}, 'Set a device’s site in its Record tab')),
+    h('div', {class: 'tbl-wrap'}, h('table', {class: 'tbl'}, h('thead', {}, h('tr', {}, ['Site', 'Devices', 'Online', 'Need updates', 'Windows updates', ''].map(t => h('th', {}, t)))),
+      h('tbody', {}, rows.map(([site, ds]) => { const on = ds.filter(d => d.online).length, up = ds.filter(d => d.n_upgradable).length, wu = ds.filter(d => ((d.sysinfo || {}).win_updates || []).length).length;
+        return h('tr', {class: 'click', onclick: () => { S.devSite = site === 'No site' ? '' : site; S.devView = 'all'; go('devices'); }},
+          h('td', {class: 'name'}, site), h('td', {}, ds.length),
+          h('td', {}, h('div', {class: 'row', style: {gap: '10px', flexWrap: 'nowrap'}}, h('div', {class: 'bar ' + (on === ds.length ? 'ok' : 'warn'), style: {width: '80px'}}, h('i', {style: {width: on / ds.length * 100 + '%'}})), `${on} / ${ds.length}`)),
+          h('td', {}, up ? badge(plural(up, 'device'), 'warn') : badge('Up to date', 'ok')), h('td', {}, wu ? badge(plural(wu, 'device'), 'warn') : h('span', {class: 'muted'}, '—')),
+          h('td', {class: 'r'}, ic('chevron-right', 15))); })))));
+}
+
 PAGES.overview = function () {
   const o = S.overview;
   if (!o) return h('div', {}, topbar('Overview', 'Loading…'), h('div', {class: 'content'}, h('div', {class: 'stats'}, [1, 2, 3, 4].map(() => h('div', {class: 'panel skel', style: {height: '104px'}})))));
@@ -978,11 +1111,11 @@ PAGES.overview = function () {
         h('div', {class: 'panel stat'}, h('div', {class: 'l'}, 'Auto-synced'), h('div', {class: 'v'}, o.managed, h('small', {}, '/ ' + o.devices)), h('div', {class: 'd'}, 'devices follow a profile'))),
       h('div', {class: 'grid2'},
         h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'Needs attention'), h('span', {class: 'badge ' + (o.attention.length ? 'warn' : 'ok')}, o.attention.length || 'All clear')),
-          o.attention.length ? o.attention.map(a => h('a', {class: 'list-row', href: '#/devices/' + a.id, style: {textDecoration: 'none', color: 'inherit'}}, dotEl('warn'), h('div', {class: 'grow'}, h('div', {class: 'name'}, a.name), h('div', {class: 'muted'}, a.reason)), ic('chevron-right', 15)))
-            : h('div', {class: 'empty'}, 'Nothing needs your attention.')),
+          o.attention.length ? attentionGroups(o.attention) : h('div', {class: 'empty'}, 'Nothing needs your attention.')),
         h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'Pending updates by app')),
           o.pending.length ? h('div', {style: {padding: '8px 0'}}, o.pending.map(p => h('div', {class: 'hbar'}, h('span', {class: 'nm'}, p.name), h('div', {class: 'bar'}, h('i', {style: {width: p.count / maxPending * 100 + '%'}})), h('span', {class: 'ct'}, p.count))))
             : h('div', {class: 'empty'}, 'Every device is up to date.'))),
+      sitesPanel(),
       h('div', {class: 'grid2', style: {marginTop: '16px'}},
         h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'Operating systems')), h('div', {style: {padding: '8px 0'}}, o.by_os.map(p => h('div', {class: 'hbar'}, h('span', {class: 'nm'}, p.name), h('div', {class: 'bar ok'}, h('i', {style: {width: p.count / maxOs * 100 + '%'}})), h('span', {class: 'ct'}, p.count))))),
         h('div', {class: 'panel'}, h('div', {class: 'ph'}, h('h3', {}, 'Recent failures'), h('a', {href: '#/activity', class: 'r'}, 'All activity')),
@@ -1017,31 +1150,39 @@ PAGES.devices = function () {
   const q = S.devQ.toLowerCase();
   const mm = d => d.meta || {};
   const list = S.devices.filter(d => (!q || [d.name, d.tags.join(' '), (d.sysinfo || {}).os, mm(d).role, mm(d).site, mm(d).owner, mm(d).asset_tag, (d.sysinfo || {}).serial].join(' ').toLowerCase().includes(q))
-    && (!S.devTag || d.tags.includes(S.devTag)) && (!S.devSite || mm(d).site === S.devSite) && (!S.devStatus || (mm(d).status || 'active') === S.devStatus));
+    && (!S.devTag || d.tags.includes(S.devTag)) && (!S.devSite || mm(d).site === S.devSite) && (!S.devStatus || (mm(d).status || 'active') === S.devStatus)
+    && (S.devView === 'all' || (S.devView === 'online' && d.online) || (S.devView === 'offline' && !d.online) || (S.devView === 'updates' && d.n_upgradable)));
+  const views = {all: S.devices.length, online: S.devices.filter(d => d.online).length, offline: S.devices.filter(d => !d.online).length, updates: S.devices.filter(d => d.n_upgradable).length};
+  const ordered = sorted('devices', list, {name: d => d.name.toLowerCase(), status: d => d.online ? 0 : 1, role: d => (mm(d).role || '~').toLowerCase(), os: d => ((d.sysinfo || {}).os || d.os || '~').toLowerCase(), updates: d => -d.n_upgradable});
+  const {items, bar} = paged('devices', ordered);
   const sel = S.sel.devices, allOn = list.length && list.every(d => sel.has(d.id));
   return h('div', {}, topbar('Devices', `${plural(S.devices.length, 'device')} · ${S.devices.filter(d => d.online).length} online`, h('button', {class: 'btn primary', onclick: addDeviceModal}, ic('plus', 15), 'Add device')),
     h('div', {class: 'content'},
       S.devices.length === 0 ? h('div', {class: 'panel empty'}, h('h3', {}, 'No devices yet'), h('p', {}, 'Enroll a PC, server or VM to start managing it from here.'), h('button', {class: 'btn primary', onclick: addDeviceModal}, 'Add your first device')) : [
-      h('div', {class: 'toolbar'}, h('div', {class: 'search'}, ic('search', 15), h('input', {class: 'input', 'data-fk': 'search', placeholder: 'Search devices', value: S.devQ, oninput: e => { S.devQ = e.target.value; render(); }}), !S.devQ && h('kbd', {}, '/')),
+      h('div', {class: 'toolbar'}, h('div', {class: 'seg'}, [['all', 'All'], ['online', 'Online'], ['offline', 'Offline'], ['updates', 'Need updates']].map(([id, l]) =>
+          h('button', {class: S.devView === id ? 'on' : '', onclick: () => { S.devView = id; S.pg.devices = 0; render(); }}, l, h('span', {class: 'n' + (id === 'offline' && views.offline ? ' warn' : '')}, views[id])))),
+        h('div', {class: 'search'}, ic('search', 15), h('input', {class: 'input', 'data-fk': 'search', placeholder: 'Name, role, owner, serial…', 'aria-label': 'Search devices', value: S.devQ, oninput: e => { S.devQ = e.target.value; S.pg.devices = 0; render(); }}), !S.devQ && h('kbd', {}, '/')),
         tags().length ? h('select', {class: 'select', style: {width: '150px'}, onchange: e => { S.devTag = e.target.value; render(); }}, h('option', {value: ''}, 'All tags'), tags().map(t => h('option', {value: t, selected: S.devTag === t}, '#' + t))) : null,
         metaList('site').length ? h('select', {class: 'select', style: {width: '150px'}, onchange: e => { S.devSite = e.target.value; render(); }}, h('option', {value: ''}, 'All sites'), metaList('site').map(t => h('option', {value: t, selected: S.devSite === t}, t))) : null,
         h('select', {class: 'select', style: {width: '150px'}, onchange: e => { S.devStatus = e.target.value; render(); }}, h('option', {value: ''}, 'Any status'), STATUSES.map(t => h('option', {value: t, selected: S.devStatus === t}, t[0].toUpperCase() + t.slice(1)))),
-        sel.size > 0 && h('div', {class: 'row', style: {marginLeft: 'auto'}}, h('span', {class: 'muted'}, sel.size + ' selected'),
+        sel.size > 0 && h('div', {class: 'row bulk', style: {marginLeft: 'auto'}}, h('span', {class: 'muted'}, sel.size + ' selected'), h('button', {class: 'btn sm ghost', onclick: () => { sel.clear(); render(); }}, 'Clear'),
           h('button', {class: 'btn sm', onclick: () => go('apps')}, ic('download', 14), 'Install apps…'),
           h('button', {class: 'btn sm', onclick: () => runJob([{type: 'upgrade', apps: 'all'}], 'Update everything', 'Update')}, ic('arrow-up', 14), 'Update all'),
           h('button', {class: 'btn sm', onclick: async () => { const t = await promptDialog('Add tags', 'Tags (comma separated)', '', 'Added to every selected device'); if (t) { for (const d of S.devices.filter(x => sel.has(x.id))) await api('PUT', '/api/devices/' + d.id, {tags: [...new Set([...d.tags, ...t.split(',').map(s => s.trim()).filter(Boolean)])]}); await load(); render(); toast('Tags added'); } }}, ic('tag', 14), 'Tag…'))),
-      h('div', {class: 'panel tbl-wrap'}, h('table', {class: 'tbl'},
-        h('thead', {}, h('tr', {}, h('th', {class: 'c'}, h('input', {type: 'checkbox', checked: allOn, onchange: e => { list.forEach(d => e.target.checked ? sel.add(d.id) : sel.delete(d.id)); render(); }})), ['Name', 'Status', 'Role / site', 'System', 'Tags', 'Updates', 'Sync'].map(t => h('th', {}, t)))),
-        h('tbody', {}, list.map(d => { const si = d.sysinfo || {};
+      h('div', {class: 'panel tbl-wrap'}, h('table', {class: 'tbl devtbl'},
+        h('thead', {}, h('tr', {}, h('th', {class: 'c'}, h('input', {type: 'checkbox', checked: allOn, 'aria-label': `Select all ${list.length} matching devices`, title: `Select all ${list.length} matching devices`, onchange: e => { list.forEach(d => e.target.checked ? sel.add(d.id) : sel.delete(d.id)); render(); }})),
+          sortTh('devices', 'name', 'Name'), sortTh('devices', 'status', 'Status'), sortTh('devices', 'role', 'Role / site'), sortTh('devices', 'os', 'System'), h('th', {}, 'Tags'), sortTh('devices', 'updates', 'Updates'), h('th', {}, 'Sync'))),
+        h('tbody', {}, items.map(d => { const si = d.sysinfo || {};
           return h('tr', {class: 'click', onclick: e => { if (e.target.tagName !== 'INPUT') go('devices/' + d.id); }},
-            h('td', {class: 'c'}, h('input', {type: 'checkbox', checked: sel.has(d.id), onchange: e => { e.target.checked ? sel.add(d.id) : sel.delete(d.id); render(); }})),
-            h('td', {}, h('div', {class: 'name'}, d.name), d.notes ? h('div', {class: 'muted', style: {fontSize: '12px'}}, d.notes) : null),
+            h('td', {class: 'c'}, h('input', {type: 'checkbox', checked: sel.has(d.id), 'aria-label': 'Select ' + d.name, onclick: e => e.stopPropagation(), onchange: e => { e.target.checked ? sel.add(d.id) : sel.delete(d.id); render(); }})),
+            h('td', {}, h('a', {class: 'name rowlink', href: '#/devices/' + d.id, onclick: e => e.stopPropagation()}, d.name), d.notes ? h('div', {class: 'muted', style: {fontSize: '12px'}}, d.notes) : null),
             h('td', {}, devStatus(d), mm(d).status && mm(d).status !== 'active' ? h('div', {style: {marginTop: '4px'}}, statusBadge(mm(d).status)) : null),
             h('td', {}, mm(d).role || mm(d).site ? [h('div', {}, mm(d).role || '—'), h('div', {class: 'muted', style: {fontSize: '12px'}}, [mm(d).site, mm(d).location].filter(Boolean).join(' · '))] : h('span', {class: 'muted'}, '—')),
             h('td', {}, h('div', {}, [si.os, si.virtual ? 'VM' : ''].filter(Boolean).join(' · ') || d.os || '—'), si.cpu ? h('div', {class: 'muted', style: {fontSize: '12px'}}, `${si.threads || ''} vCPU · ${si.mem_total_mb ? gb(si.mem_total_mb) : ''}`) : null),
             h('td', {}, h('div', {class: 'tags'}, d.tags.map(t => h('span', {class: 'tag'}, t)))),
             h('td', {}, d.n_upgradable ? badge(d.n_upgradable + ' available', 'warn') : h('span', {class: 'muted'}, 'Up to date')), h('td', {}, syncCell(d)));
-        }))), list.length === 0 && h('div', {class: 'empty'}, 'No devices match.'))]));
+        }))), list.length === 0 && h('div', {class: 'empty'}, h('h3', {}, 'No devices match'), h('p', {}, 'Try another search or filter.'),
+          h('button', {class: 'btn', onclick: () => { S.devQ = ''; S.devTag = ''; S.devSite = ''; S.devStatus = ''; S.devView = 'all'; render(); }}, 'Reset filters')), bar)]));
 };
 
 // ---------- device detail
@@ -1361,6 +1502,9 @@ PAGES.monitoring = function () {
   if (!m) return h('div', {}, topbar('Monitoring', 'Loading…'), h('div', {class: 'content'}, h('div', {class: 'panel skel', style: {height: '240px'}})));
   const sites = [...new Set(m.devices.map(d => d.meta.site).filter(Boolean))].sort();
   const list = m.devices.filter(d => !S.devSite || d.meta.site === S.devSite);
+  // problems first by default: offline devices, then the least available
+  const base = S.sort.monitor ? list : [...list].sort((a, b) => (a.online - b.online) || ((a.uptime_pct ?? 101) - (b.uptime_pct ?? 101)) || a.name.localeCompare(b.name));
+  const rows = paged('monitor', sorted('monitor', base, {name: d => d.name.toLowerCase(), up: d => d.uptime_pct == null ? 101 : d.uptime_pct, seen: d => d.online ? 0 : -(d.last_seen || 0)}));
   const on = list.filter(d => d.online).length, ups = list.map(d => d.uptime_pct).filter(v => v != null);
   const avg = ups.length ? ups.reduce((a, b) => a + b, 0) / ups.length : null;
   const fmtCol = i => { const t = new Date((m.start + i * m.step) * 1000); return m.range === '24h' ? t.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : t.toLocaleString([], {month: 'short', day: 'numeric', ...(m.range === '7d' ? {hour: '2-digit'} : {})}); };
@@ -1381,13 +1525,13 @@ PAGES.monitoring = function () {
             h('div', {class: 'legend'}, [['up', 'Online'], ['part', 'Partly'], ['low', 'Mostly offline'], ['down', 'Offline'], ['none', 'No data']].map(([c, l]) => h('span', {}, h('i', {class: 'cell ' + c}), l))))),
         list.length === 0 ? h('div', {class: 'empty'}, 'No devices yet.') :
         h('div', {class: 'tbl-wrap'}, h('table', {class: 'tbl mon'},
-          h('thead', {}, h('tr', {}, h('th', {}, 'Device'), h('th', {}, h('div', {class: 'axis'}, h('span', {}, fmtCol(0)), h('span', {}, fmtCol(Math.floor(ncol / 2))), h('span', {}, 'now'))), h('th', {class: 'r'}, 'Available'), h('th', {}, 'Last seen'))),
-          h('tbody', {}, list.map(d => h('tr', {class: 'click', onclick: () => go('devices/' + d.id)},
+          h('thead', {}, h('tr', {}, sortTh('monitor', 'name', 'Device'), h('th', {}, h('div', {class: 'axis'}, h('span', {}, fmtCol(0)), h('span', {}, fmtCol(Math.floor(ncol / 2))), h('span', {}, 'now'))), sortTh('monitor', 'up', 'Available', 'r'), sortTh('monitor', 'seen', 'Last seen'))),
+          h('tbody', {}, rows.items.map(d => h('tr', {class: 'click', onclick: () => go('devices/' + d.id)},
             h('td', {}, h('div', {class: 'row', style: {gap: '8px', flexWrap: 'nowrap'}}, dotEl(d.online ? 'ok' : 'bad'), h('div', {style: {minWidth: 0}}, h('div', {class: 'name'}, d.name),
-              h('div', {class: 'muted', style: {fontSize: '12px'}}, [d.meta.site, d.meta.role, (d.ips || [])[0]].filter(Boolean).join(' · '))))),
+              h('div', {class: 'muted', style: {fontSize: '12px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '240px'}, title: [d.meta.site, d.meta.role, (d.ips || [])[0]].filter(Boolean).join(' · ')}, [d.meta.site, d.meta.role, (d.ips || [])[0]].filter(Boolean).join(' · '))))),
             h('td', {style: {width: '60%'}}, h('div', {class: 'cells'}, d.cols.map((v, i) => h('i', {class: 'cell ' + cellTone(v), title: `${fmtCol(i)}: ${v == null ? 'no data' : Math.round(v * 100) + '% of check-ins'}`})))),
             h('td', {class: 'r mono', style: {color: d.uptime_pct != null && d.uptime_pct < 95 ? 'var(--warn-text)' : ''}}, d.uptime_pct == null ? '—' : d.uptime_pct + '%'),
-            h('td', {class: 'muted', style: {whiteSpace: 'nowrap'}}, d.online ? 'now' : ago(d.last_seen)))))))),
+            h('td', {class: 'muted', style: {whiteSpace: 'nowrap'}}, d.online ? 'now' : ago(d.last_seen))))))), rows.bar),
       h('div', {class: 'note', style: {marginTop: '12px'}}, 'Openite records a device as reachable when its agent checks in. For CPU, memory and disk graphs over time, connect Prometheus and Grafana in Settings.')));
 };
 
@@ -1399,14 +1543,17 @@ PAGES.events = function () {
   return h('div', {}, topbar('Events', 'What happened across your devices: who came and went, which jobs failed'),
     h('div', {class: 'content'},
       h('div', {class: 'toolbar'}, h('div', {class: 'seg'}, [['', 'All'], ['error', 'Errors'], ['warning', 'Warnings'], ['info', 'Info']].map(([id, l]) =>
-        h('button', {class: S.evLevel === id ? 'on' : '', onclick: async () => { S.evLevel = id; await load(); render(); }}, l)))),
+        h('button', {class: S.evLevel === id ? 'on' : '', onclick: async () => { S.evLevel = id; S.evKeep = false; S.evEnd = false; await load(); render(); }}, l)))),
       S.events.length === 0 ? h('div', {class: 'panel empty'}, h('h3', {}, 'Nothing yet'), h('p', {}, 'Devices joining, going offline and jobs finishing show up here.'))
-      : [...days].map(([day, evs]) => h('div', {style: {marginBottom: '18px'}}, h('div', {class: 'cat', style: {marginTop: 0}}, day),
+      : [[...days].map(([day, evs]) => h('div', {style: {marginBottom: '18px'}}, h('div', {class: 'cat', style: {marginTop: 0}}, day),
           h('div', {class: 'panel'}, evs.map(e => h('div', {class: 'list-row ev ' + e.level},
             h('span', {class: 'evi'}, ic(EV_ICON[e.kind] || 'info', 15)),
             h('div', {class: 'grow'}, h('div', {}, e.message), h('div', {class: 'muted', style: {fontSize: '12px'}}, e.kind)),
             e.device_id && dn(e.device_id) ? h('a', {class: 'btn xs ghost', href: '#/devices/' + e.device_id}, dn(e.device_id), ic('chevron-right', 12)) : null,
-            h('span', {class: 'muted mono', style: {fontSize: '12px', whiteSpace: 'nowrap'}}, new Date(e.ts * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'})))))))));
+            h('span', {class: 'muted mono', style: {fontSize: '12px', whiteSpace: 'nowrap'}}, new Date(e.ts * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'}))))))),
+        S.events.length >= 200 && !S.evEnd ? h('div', {class: 'row', style: {justifyContent: 'center'}}, h('button', {class: 'btn', onclick: async () => {
+          const more = await api('GET', '/api/event-log?before=' + S.events[S.events.length - 1].id + (S.evLevel ? '&level=' + S.evLevel : ''));
+          S.evEnd = more.length < 200; S.events = S.events.concat(more); S.evKeep = true; render(); }}, 'Load older events')) : null]));
 };
 </script>
 <script>
