@@ -90,6 +90,7 @@
   {"key":"opera","name":"Opera","category":"Browsers","winget":"Opera.Opera","brew":"opera","cpe":"opera:opera_browser"},
   {"key":"librewolf","name":"LibreWolf","category":"Browsers","winget":"LibreWolf.LibreWolf","brew":"librewolf"},
   {"key":"tor-browser","name":"Tor Browser","category":"Browsers","winget":"TorProject.TorBrowser","brew":"tor-browser","cpe":"torproject:tor_browser"},
+  {"key":"klakk","name":"Klakk","category":"Utilities","winget":"Klakk.Klakk","match":["klakk version"]},
   {"key":"winrar","name":"WinRAR","category":"Utilities","winget":"RARLab.WinRAR","cpe":"rarlab:winrar"},
   {"key":"peazip","name":"PeaZip","category":"Utilities","winget":"Giorgiotani.Peazip","brew":"peazip"},
   {"key":"winmerge","name":"WinMerge","category":"Utilities","winget":"WinMerge.WinMerge","cpe":"winmerge:winmerge"},
